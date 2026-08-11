@@ -1,0 +1,144 @@
+<div class="space-y-6 animate-fade-in">
+    
+    <!-- Header -->
+    <div class="glass-panel p-6 rounded-2xl border border-slate-800 flex items-center justify-between">
+        <div>
+            <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                <i class="fas fa-database text-indigo-400"></i>
+                <span>Data Management & Backup Controls</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Export, restore, or wipe local application database records safely</p>
+        </div>
+    </div>
+
+    <!-- Feedback Container for HTMX Status Swaps -->
+    <div id="data-status-container"></div>
+
+    <!-- Database Stats Summary -->
+    <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Database Record Totals</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Companies</span>
+                <span class="font-bold text-white text-lg mt-0.5 block">{{ stats.companies }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Job Roles</span>
+                <span class="font-bold text-indigo-400 text-lg mt-0.5 block">{{ stats.roles }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Rounds</span>
+                <span class="font-bold text-purple-400 text-lg mt-0.5 block">{{ stats.rounds }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Interviewers</span>
+                <span class="font-bold text-emerald-400 text-lg mt-0.5 block">{{ stats.interviewers }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Q&A Feedback</span>
+                <span class="font-bold text-amber-400 text-lg mt-0.5 block">{{ stats.qas }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Resumes</span>
+                <span class="font-bold text-blue-400 text-lg mt-0.5 block">{{ stats.resumes }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- SECTION 1: EXPORT BACKUPS -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+            <div>
+                <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <i class="fas fa-file-export text-indigo-400"></i>
+                    <span>Export Backups</span>
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">Download database state as portable JSON or CSV files</p>
+            </div>
+
+            <div class="space-y-3 pt-2">
+                <a href="/data/export/json" 
+                   class="w-full py-3 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-200 border border-indigo-500/30 text-xs font-semibold flex items-center justify-between transition-all">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-file-code text-indigo-400 text-base"></i>
+                        <div class="text-left">
+                            <p class="font-bold">Export Full Database (JSON)</p>
+                            <p class="text-[11px] text-slate-400">Complete normalized state including Companies, Roles, Rounds, Q&A, and Resumes</p>
+                        </div>
+                    </div>
+                    <i class="fas fa-download text-sm"></i>
+                </a>
+
+                <a href="/data/export/csv" 
+                   class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center justify-between transition-all">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-file-csv text-emerald-400 text-base"></i>
+                        <div class="text-left">
+                            <p class="font-bold">Export Job Applications (CSV)</p>
+                            <p class="text-[11px] text-slate-400">Spreadsheet format summary of applications, salaries, and statuses</p>
+                        </div>
+                    </div>
+                    <i class="fas fa-download text-sm"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- SECTION 2: RESTORE DATABASE FROM JSON -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+            <div>
+                <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <i class="fas fa-file-import text-purple-400"></i>
+                    <span>Restore Database</span>
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">Upload a previously exported JSON backup file</p>
+            </div>
+
+            <form hx-post="/data/restore" 
+                  hx-target="#data-status-container"
+                  hx-encoding="multipart/form-data"
+                  class="space-y-4 pt-2">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Backup JSON File</label>
+                    <input type="file" name="backup_file" accept=".json" required
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <button type="submit" 
+                        class="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center space-x-2">
+                    <i class="fas fa-upload"></i>
+                    <span>Restore Data from Backup</span>
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+    <!-- DANGER ZONE: WIPE DATABASE -->
+    <div class="glass-panel p-6 rounded-2xl border border-rose-900/60 bg-rose-950/10 space-y-4">
+        <div>
+            <h3 class="text-sm font-bold text-rose-300 flex items-center space-x-2">
+                <i class="fas fa-triangle-exclamation text-rose-400"></i>
+                <span>Danger Zone: Secure Database Wipe</span>
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">Permanently purge all records. This action cannot be undone unless you have a JSON backup file.</p>
+        </div>
+
+        <form hx-post="/data/wipe" 
+              hx-target="#data-status-container"
+              hx-confirm="ARE YOU ABSOLUTELY SURE? This will delete all applications and interview data."
+              class="flex flex-col sm:flex-row items-center gap-3 pt-2">
+            
+            <input type="text" name="confirm_code" required placeholder="Type 'CONFIRM_WIPE' to confirm" 
+                   class="w-full sm:w-72 bg-slate-900 border border-rose-900/80 rounded-xl px-3.5 py-2 text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-rose-500">
+
+            <button type="submit" 
+                    class="w-full sm:w-auto px-5 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs transition-all shadow-lg shadow-rose-700/30 flex items-center justify-center space-x-2">
+                <i class="fas fa-trash-can"></i>
+                <span>Permanently Wipe Database</span>
+            </button>
+        </form>
+    </div>
+
+</div>

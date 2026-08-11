@@ -1,0 +1,193 @@
+<div class="space-y-8 animate-fade-in">
+    
+    <!-- Header -->
+    <div class="glass-panel p-6 rounded-2xl border border-slate-800 flex items-center justify-between">
+        <div>
+            <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                <i class="fas fa-screwdriver-wrench text-indigo-400"></i>
+                <span>Advanced Career & Offer Tools</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Automated follow-up tracking, resume version management, compensation modeling, and LLM JD parsing</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- TOOL 1: Automated Follow-up Tracker -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                        <i class="fas fa-ghost text-amber-400"></i>
+                        <span>Anti-Ghosting Follow-up Tracker</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Automated reminders for thank-you notes & status checks</p>
+                </div>
+            </div>
+
+            <div id="followup-list-container">
+                {% include 'partials/tools_followup_list.html' %}
+            </div>
+        </div>
+
+        <!-- TOOL 2: Resume Version Tracker -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                        <i class="fas fa-file-lines text-purple-400"></i>
+                        <span>Resume Version Tracker</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Track tailored resumes across role applications</p>
+                </div>
+
+                <button onclick="openModal('add-resume-modal')"
+                        class="px-3 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/40 text-purple-300 border border-purple-500/30 text-xs font-medium transition-all flex items-center space-x-1.5">
+                    <i class="fas fa-plus text-[10px]"></i>
+                    <span>Add Version</span>
+                </button>
+            </div>
+
+            <div id="resume-list-container">
+                {% include 'partials/tools_resume_list.html' %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TOOL 3: Compensation Modeler -->
+    <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-6">
+        <div>
+            <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                <i class="fas fa-sack-dollar text-emerald-400"></i>
+                <span>Compensation Modeler & Calculator</span>
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">Calculate Total Compensation (TC) including base salary, annual bonus %, equity vesting schedule, and sign-on bonus</p>
+        </div>
+
+        <form hx-post="/tools/comp/calculate" 
+              hx-target="#comp-results-container"
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 text-xs">
+            
+            <div class="lg:col-span-2">
+                <label class="block text-slate-300 font-medium mb-1">Link to Job Role (Optional)</label>
+                <select name="job_role_id" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500">
+                    <option value="">-- Standalone Calculation --</option>
+                    {% for role in all_roles %}
+                    <option value="{{ role.id }}">{{ role.company.name if role.company else '' }} - {{ role.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-slate-300 font-medium mb-1">Base Salary ($)</label>
+                <input type="number" name="base_salary" value="150000" step="1000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+
+            <div>
+                <label class="block text-slate-300 font-medium mb-1">Annual Bonus (%)</label>
+                <input type="number" name="annual_bonus_pct" value="15" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+
+            <div>
+                <label class="block text-slate-300 font-medium mb-1">Equity Total ($)</label>
+                <input type="number" name="equity_total_val" value="100000" step="5000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+
+            <div>
+                <label class="block text-slate-300 font-medium mb-1">Vesting (Years)</label>
+                <input type="number" name="equity_vesting_years" value="4" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+
+            <div>
+                <label class="block text-slate-300 font-medium mb-1">Sign-On Bonus ($)</label>
+                <input type="number" name="sign_on_bonus" value="20000" step="1000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+
+            <div class="lg:col-span-5 flex items-center space-x-2 pt-2">
+                <input type="checkbox" name="save_to_role" value="true" id="save-comp-check" class="rounded border-slate-700 bg-slate-950 text-indigo-600 focus:ring-0">
+                <label for="save-comp-check" class="text-slate-400">Save calculated compensation to selected Job Role record</label>
+            </div>
+
+            <div class="flex items-end justify-end">
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center space-x-2">
+                    <i class="fas fa-calculator"></i>
+                    <span>Calculate TC</span>
+                </button>
+            </div>
+
+        </form>
+
+        <div id="comp-results-container"></div>
+    </div>
+
+    <!-- TOOL 4: LLM Job Description Parser Simulator -->
+    <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div>
+            <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                <i class="fas fa-robot text-indigo-400"></i>
+                <span>LLM Job Description Study Engine</span>
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">Paste a target Job Description (JD) to automatically extract core tech stack requirements and build an actionable 5-step interview study checklist</p>
+        </div>
+
+        <form hx-post="/tools/jd/parse" 
+              hx-target="#jd-results-container"
+              class="space-y-4">
+            
+            <div>
+                <input type="text" name="role_title" placeholder="Target Role Title (e.g., Staff Backend Engineer)" 
+                       class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 mb-3">
+                <textarea name="jd_text" rows="5" required 
+                          placeholder="Paste Job Description text here (e.g. Requirements, Tech Stack, Responsibilities)..." 
+                          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition-all flex items-center space-x-2">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <span>Analyze JD & Generate Study Checklist</span>
+                </button>
+            </div>
+        </form>
+
+        <div id="jd-results-container"></div>
+    </div>
+
+</div>
+
+
+<!-- MODAL: ADD RESUME VERSION -->
+<div id="add-resume-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl border border-slate-700 shadow-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Add Resume Version Record</h3>
+            <button onclick="closeModal('add-resume-modal')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+        </div>
+        <form hx-post="/tools/resume/add" 
+              hx-target="#resume-list-container"
+              onsubmit="closeModal('add-resume-modal')" 
+              class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Resume Title *</label>
+                <input type="text" name="title" required placeholder="e.g. FullStack Lead Resume 2026" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Version Tag</label>
+                <input type="text" name="version_tag" value="v1.0" placeholder="e.g. v2.1-Backend" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Drive / Notion Link</label>
+                <input type="url" name="file_path_or_url" placeholder="https://docs.google.com/document/d/..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Notes</label>
+                <textarea name="notes" rows="2" placeholder="Tailored for cloud & microservice roles..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+            <div class="flex justify-end space-x-3">
+                <button type="button" onclick="closeModal('add-resume-modal')" class="px-4 py-2 text-xs text-slate-400">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-semibold">Save Version</button>
+            </div>
+        </form>
+    </div>
+</div>

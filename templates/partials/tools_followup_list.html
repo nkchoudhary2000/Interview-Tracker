@@ -1,0 +1,34 @@
+{% if follow_ups %}
+<div class="space-y-3">
+    {% for round in follow_ups %}
+    <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl flex items-center justify-between">
+        <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+                <span class="text-xs font-bold text-white">{{ round.job_role.company.name if round.job_role.company else '' }}</span>
+                <span class="text-xs text-slate-400">• {{ round.job_role.title }}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] bg-indigo-950 text-indigo-300 border border-indigo-800">
+                    Round {{ round.round_number }}: {{ round.name }}
+                </span>
+            </div>
+            <p class="text-[11px] text-amber-400">
+                <i class="fas fa-clock mr-1"></i>Target Follow-up: {{ round.follow_up_date | format_date }}
+                {% if round.follow_up_date <= today %}
+                <span class="text-rose-400 font-semibold ml-1">(Overdue / Action Needed)</span>
+                {% endif %}
+            </p>
+        </div>
+
+        <button hx-post="/tools/followup/{{ round.id }}/complete"
+                hx-target="#followup-list-container"
+                class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-all">
+            <i class="fas fa-check mr-1"></i>Mark Followed Up
+        </button>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="bg-slate-900/40 border border-slate-800/60 rounded-xl p-6 text-center text-slate-500 text-xs">
+    <i class="fas fa-circle-check text-emerald-400 text-xl mb-2 block"></i>
+    <span>No pending follow-up alerts! All interviewer emails & thank-you notes are up to date.</span>
+</div>
+{% endif %}

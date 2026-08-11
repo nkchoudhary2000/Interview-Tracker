@@ -1,0 +1,69 @@
+{% if parsed.error %}
+<div class="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs">
+    <i class="fas fa-exclamation-triangle mr-2"></i>{{ parsed.error }}
+</div>
+{% else %}
+<div class="space-y-5 animate-fade-in">
+    
+    <!-- Summary Header -->
+    <div class="glass-panel p-4 rounded-xl border border-indigo-500/30 flex items-center justify-between">
+        <div>
+            <h4 class="text-sm font-bold text-white flex items-center space-x-2">
+                <i class="fas fa-wand-magic-sparkles text-indigo-400"></i>
+                <span>LLM Analysis: {{ parsed.role_title }}</span>
+            </h4>
+            <p class="text-xs text-slate-400 mt-0.5">Parsed {{ parsed.word_count }} words from Job Description</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-950 text-indigo-300 border border-indigo-800">
+            Checklist Ready
+        </span>
+    </div>
+
+    <!-- Detected Tech Stack Badges -->
+    {% if parsed.detected_tech %}
+    <div class="space-y-2">
+        <h5 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Detected Core Stack</h5>
+        <div class="flex flex-wrap gap-2">
+            {% for tech_group in parsed.detected_tech %}
+                {% for kw in tech_group.keywords %}
+                <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900 border border-slate-700 text-indigo-300 flex items-center space-x-1.5">
+                    <i class="fas fa-code text-[10px] text-indigo-400"></i>
+                    <span>{{ kw }}</span>
+                </span>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Personalized Study Checklist -->
+    <div class="space-y-2">
+        <h5 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Actionable Study Checklist</h5>
+        <div class="space-y-2">
+            {% for item in parsed.study_checklist %}
+            <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-xl flex items-start space-x-3 text-xs">
+                <input type="checkbox" class="mt-0.5 rounded border-slate-700 bg-slate-950 text-indigo-600 focus:ring-0">
+                <div class="space-y-0.5">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-950 text-slate-400 font-mono">{{ item.category }}</span>
+                    <p class="text-slate-200 font-medium">{{ item.task }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Target Questions to Anticipate -->
+    <div class="space-y-2">
+        <h5 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Anticipated Interview Questions</h5>
+        <div class="space-y-2">
+            {% for q in parsed.sample_questions %}
+            <div class="bg-slate-900/60 border border-slate-800 p-3 rounded-xl text-xs space-y-1">
+                <span class="text-[10px] font-semibold text-purple-400">{{ q.category }}</span>
+                <p class="text-slate-300 font-medium">"{{ q.question }}"</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+{% endif %}

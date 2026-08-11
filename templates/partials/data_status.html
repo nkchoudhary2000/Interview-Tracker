@@ -1,0 +1,11 @@
+{% if success %}
+<div class="p-4 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center space-x-2 animate-fade-in">
+    <i class="fas fa-circle-check text-emerald-400 text-base"></i>
+    <span>{{ message }}</span>
+</div>
+{% else %}
+<div class="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2 animate-fade-in">
+    <i class="fas fa-triangle-exclamation text-rose-400 text-base"></i>
+    <span>{{ message }}</span>
+</div>
+{% endif %}

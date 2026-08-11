@@ -1,0 +1,225 @@
+<div class="space-y-6 animate-fade-in">
+    
+    <!-- Top Action Bar & Filters -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-5 rounded-2xl">
+        
+        <!-- Search & Filter Controls -->
+        <div class="flex-1 flex flex-col sm:flex-row items-center gap-3">
+            <div class="relative w-full sm:w-72">
+                <i class="fas fa-search absolute left-3.5 top-3 text-slate-500 text-sm"></i>
+                <input type="text" 
+                       name="search"
+                       value="{{ search_query }}"
+                       placeholder="Search role, company..."
+                       hx-get="/tracker"
+                       hx-target="#content-container"
+                       hx-trigger="keyup changed delay:300ms"
+                       class="w-full bg-slate-900 border border-slate-700/60 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all">
+            </div>
+
+            <!-- Status Filter Pills -->
+            <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+                {% set statuses = [
+                    ('All', counts.All, 'bg-slate-800 text-slate-300'),
+                    ('Wishlist', counts.Wishlist, 'bg-amber-950/60 text-amber-300 border-amber-800/40'),
+                    ('Applied', counts.Applied, 'bg-blue-950/60 text-blue-300 border-blue-800/40'),
+                    ('Interviewing', counts.Interviewing, 'bg-purple-950/60 text-purple-300 border-purple-800/40'),
+                    ('Offered', counts.Offered, 'bg-emerald-950/60 text-emerald-300 border-emerald-800/40'),
+                    ('Rejected', counts.Rejected, 'bg-rose-950/60 text-rose-300 border-rose-800/40')
+                ] %}
+
+                {% for s_name, s_count, s_style in statuses %}
+                <button hx-get="/tracker?status={{ s_name }}"
+                        hx-target="#content-container"
+                        class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-all duration-150 flex items-center space-x-1.5
+                               {% if current_status == s_name %} ring-2 ring-indigo-500 bg-indigo-600 text-white font-semibold {% else %} {{ s_style }} hover:brightness-125 {% endif %}">
+                    <span>{{ s_name }}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-900/60 font-mono">{{ s_count }}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center space-x-3 shrink-0">
+            <button onclick="openModal('add-company-modal')"
+                    class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-all flex items-center space-x-2">
+                <i class="fas fa-building text-indigo-400"></i>
+                <span>Add Company</span>
+            </button>
+
+            <button onclick="openModal('add-role-modal')"
+                    class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 transition-all flex items-center space-x-2">
+                <i class="fas fa-plus"></i>
+                <span>Log Job Role</span>
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Job Roles List -->
+    {% if roles %}
+    <div class="space-y-4">
+        {% for role in roles %}
+            {% include 'partials/tracker_role_card.html' %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="glass-panel p-12 rounded-2xl text-center space-y-4">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-950/60 border border-indigo-800/40 text-indigo-400 flex items-center justify-center mx-auto text-2xl">
+            <i class="fas fa-folder-open"></i>
+        </div>
+        <div>
+            <h3 class="text-base font-semibold text-white">No applications found</h3>
+            <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1">Start tracking your job search by adding your first target company and job role application.</p>
+        </div>
+        <button onclick="openModal('add-role-modal')"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium inline-flex items-center space-x-2">
+            <i class="fas fa-plus"></i>
+            <span>Add Job Application</span>
+        </button>
+    </div>
+    {% endif %}
+
+</div>
+
+
+<!-- MODAL: ADD COMPANY -->
+<div id="add-company-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl border border-slate-700 shadow-2xl overflow-hidden animate-scale-in">
+        <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                <i class="fas fa-building text-indigo-400"></i>
+                <span>Add Target Company</span>
+            </h3>
+            <button onclick="closeModal('add-company-modal')" class="text-slate-400 hover:text-white text-sm">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form hx-post="/tracker/company/add" hx-target="#content-container" onsubmit="closeModal('add-company-modal')" class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Company Name *</label>
+                <input type="text" name="name" required placeholder="e.g. Google, Stripe, OpenAI" 
+                       class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Website URL</label>
+                <input type="url" name="website" placeholder="https://careers.company.com" 
+                       class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">HQ / Office Location</label>
+                <input type="text" name="location" placeholder="e.g. San Francisco, CA" 
+                       class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Company Notes</label>
+                <textarea name="notes" rows="2" placeholder="Culture, tech stack, referral source..." 
+                          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+            <div class="flex justify-end space-x-3 pt-2">
+                <button type="button" onclick="closeModal('add-company-modal')" class="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Save Company</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- MODAL: ADD JOB ROLE -->
+<div id="add-role-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl overflow-hidden animate-scale-in">
+        <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                <i class="fas fa-briefcase text-purple-400"></i>
+                <span>Log New Job Application</span>
+            </h3>
+            <button onclick="closeModal('add-role-modal')" class="text-slate-400 hover:text-white text-sm">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form hx-post="/tracker/role/add" hx-target="#content-container" onsubmit="closeModal('add-role-modal')" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Select Company</label>
+                    <select name="company_id" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <option value="">-- Select Existing Company --</option>
+                        {% for c in companies %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Or New Company Name</label>
+                    <input type="text" name="company_name" placeholder="New Company Name" 
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Job Title *</label>
+                    <input type="text" name="title" required placeholder="e.g. Senior Full Stack Engineer" 
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Location</label>
+                    <input type="text" name="location" placeholder="e.g. Remote / New York" 
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Work Type</label>
+                    <select name="work_location_type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <option value="Remote">Remote</option>
+                        <option value="Hybrid">Hybrid</option>
+                        <option value="Onsite">Onsite</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Pipeline Status</label>
+                    <select name="status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <option value="Wishlist">Wishlist</option>
+                        <option value="Applied" selected>Applied</option>
+                        <option value="Interviewing">Interviewing</option>
+                        <option value="Offered">Offered</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Accepted">Accepted</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Applied Date</label>
+                    <input type="date" name="applied_date" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Salary Min ($)</label>
+                    <input type="number" name="salary_min" placeholder="130000" step="1000" 
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Salary Max ($)</label>
+                    <input type="number" name="salary_max" placeholder="170000" step="1000" 
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Job Description</label>
+                <textarea name="job_description" rows="3" placeholder="Paste key responsibilities or tech stack requirements..." 
+                          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+
+            <div class="flex justify-end space-x-3 pt-2">
+                <button type="button" onclick="closeModal('add-role-modal')" class="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Create Application</button>
+            </div>
+        </form>
+    </div>
+</div>
