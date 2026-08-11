@@ -1,0 +1,158 @@
+<div class="space-y-6 animate-fade-in">
+    
+    <!-- Header -->
+    <div class="glass-panel p-6 rounded-2xl border border-slate-800 flex items-center justify-between">
+        <div>
+            <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                <i class="fas fa-sliders text-indigo-400"></i>
+                <span>Dynamic Dropdowns & Category Management</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Configure custom values for all dropdowns (Pipeline Statuses, Interview Round Names, Application Categories, Work Types)</p>
+        </div>
+    </div>
+
+    <!-- Category Type Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- 1. Pipeline Statuses -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <i class="fas fa-list-check text-blue-400"></i>
+                    <span>Pipeline Status Dropdown Options</span>
+                </h3>
+                <span class="text-[10px] font-mono bg-blue-950 text-blue-300 px-2 py-0.5 rounded-md border border-blue-800">status</span>
+            </div>
+
+            <!-- Existing Items -->
+            <div class="flex flex-wrap gap-2">
+                {% for opt in options_by_cat.status %}
+                <div class="bg-slate-900 border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs flex items-center space-x-2 text-slate-200">
+                    <span>{{ opt.label }}</span>
+                    <button hx-delete="/settings/dropdown/{{ opt.id }}/delete"
+                            hx-target="#content-container"
+                            hx-confirm="Remove this status option?"
+                            class="text-slate-500 hover:text-rose-400 text-xs">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Form: Add Custom Status -->
+            <form hx-post="/settings/dropdown/add" hx-target="#content-container" class="flex gap-2 pt-2">
+                <input type="hidden" name="category_type" value="status">
+                <input type="text" name="value" required placeholder="Add new status (e.g. Assessment)" 
+                       class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0">
+                    + Add Option
+                </button>
+            </form>
+        </div>
+
+        <!-- 2. Interview Round Types -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <i class="fas fa-layer-group text-purple-400"></i>
+                    <span>Interview Round Names Dropdown</span>
+                </h3>
+                <span class="text-[10px] font-mono bg-purple-950 text-purple-300 px-2 py-0.5 rounded-md border border-purple-800">round_name</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                {% for opt in options_by_cat.round_name %}
+                <div class="bg-slate-900 border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs flex items-center space-x-2 text-slate-200">
+                    <span>{{ opt.label }}</span>
+                    <button hx-delete="/settings/dropdown/{{ opt.id }}/delete"
+                            hx-target="#content-container"
+                            hx-confirm="Remove round option?"
+                            class="text-slate-500 hover:text-rose-400 text-xs">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+
+            <form hx-post="/settings/dropdown/add" hx-target="#content-container" class="flex gap-2 pt-2">
+                <input type="hidden" name="category_type" value="round_name">
+                <input type="text" name="value" required placeholder="Add round name (e.g. Take-home Task)" 
+                       class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shrink-0">
+                    + Add Option
+                </button>
+            </form>
+        </div>
+
+        <!-- 3. Job Application Data Categories -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <i class="fas fa-tags text-emerald-400"></i>
+                    <span>Job Application Categories</span>
+                </h3>
+                <span class="text-[10px] font-mono bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-800">job_category</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                {% for opt in options_by_cat.job_category %}
+                <div class="bg-slate-900 border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs flex items-center space-x-2 text-slate-200">
+                    <span>{{ opt.label }}</span>
+                    <button hx-delete="/settings/dropdown/{{ opt.id }}/delete"
+                            hx-target="#content-container"
+                            hx-confirm="Remove category option?"
+                            class="text-slate-500 hover:text-rose-400 text-xs">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+
+            <form hx-post="/settings/dropdown/add" hx-target="#content-container" class="flex gap-2 pt-2">
+                <input type="hidden" name="category_type" value="job_category">
+                <input type="text" name="value" required placeholder="Add category (e.g. AI/ML, Mobile)" 
+                       class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shrink-0">
+                    + Add Category
+                </button>
+            </form>
+        </div>
+
+        <!-- 4. Work Location Types -->
+        <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <i class="fas fa-building text-amber-400"></i>
+                    <span>Work Location Types</span>
+                </h3>
+                <span class="text-[10px] font-mono bg-amber-950 text-amber-300 px-2 py-0.5 rounded-md border border-amber-800">work_type</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                {% for opt in options_by_cat.work_type %}
+                <div class="bg-slate-900 border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs flex items-center space-x-2 text-slate-200">
+                    <span>{{ opt.label }}</span>
+                    <button hx-delete="/settings/dropdown/{{ opt.id }}/delete"
+                            hx-target="#content-container"
+                            hx-confirm="Remove option?"
+                            class="text-slate-500 hover:text-rose-400 text-xs">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+
+
+            <form hx-post="/settings/dropdown/add" hx-target="#content-container" class="flex gap-2 pt-2">
+                <input type="hidden" name="category_type" value="work_type">
+                <input type="text" name="value" required placeholder="Add work type (e.g. Contract / Remote US)" 
+                       class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold shrink-0">
+                    + Add Work Type
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+</div>

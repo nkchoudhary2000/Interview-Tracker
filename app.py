@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, date
 from flask import Flask
 from config import config_by_name
 from models import db
@@ -6,6 +7,8 @@ from routes.main import main_bp
 from routes.tracker import tracker_bp
 from routes.tools import tools_bp
 from routes.data_mgmt import data_bp
+from routes.table import table_bp
+from routes.settings import settings_bp
 
 def create_app(config_name=None):
     if not config_name:
@@ -25,6 +28,14 @@ def create_app(config_name=None):
     app.register_blueprint(tracker_bp)
     app.register_blueprint(tools_bp)
     app.register_blueprint(data_bp)
+    app.register_blueprint(table_bp)
+    app.register_blueprint(settings_bp)
+
+
+    # Global context processor
+    @app.context_processor
+    def inject_globals():
+        return {'today': date.today()}
 
     # Custom Jinja filters
     @app.template_filter('currency')
@@ -43,7 +54,50 @@ def create_app(config_name=None):
                 val = datetime.strptime(val, '%Y-%m-%d').date()
             except Exception:
                 return val
-        return val.strftime('%b %d, %Y')
+        if hasattr(val, 'strftime'):
+            return val.strftime('%b %d, %Y')
+        return str(val)
+
+    @app.template_filter('render_markdown')
+    def render_markdown_filter(text):
+        if not text:
+            return ""
+        import re
+        import html
+
+        # Escape HTML tags safely
+        escaped = html.escape(str(text))
+
+        # Code blocks ```code```
+        def repl_codeblock(match):
+            code_content = match.group(1)
+            return f'<pre class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-[11px] font-mono overflow-x-auto text-indigo-300 my-2"><code>{code_content}</code></pre>'
+        
+        escaped = re.sub(r'```(?:[a-zA-Z]*\n)?(.*?)```', repl_codeblock, escaped, flags=re.DOTALL)
+
+        # Inline code `code`
+        escaped = re.sub(r'`([^`]+)`', r'<code class="bg-slate-950 px-1.5 py-0.5 rounded text-[11px] font-mono text-indigo-300 border border-slate-800">\1</code>', escaped)
+
+        # Bold **text**
+        escaped = re.sub(r'\*\*([^*]+)\*\*', r'<strong class="font-bold text-white">\1</strong>', escaped)
+
+        # Italic *text*
+        escaped = re.sub(r'\*([^*]+)\*', r'<em class="italic text-slate-200">\1</em>', escaped)
+
+        # Bullet lists (- item)
+        lines = escaped.split('\n')
+        processed_lines = []
+        for line in lines:
+            stripped = line.strip()
+            if stripped.startswith('- ') or stripped.startswith('* '):
+                item_content = stripped[2:]
+                processed_lines.append(f'<div class="flex items-start space-x-2 my-0.5"><span class="text-indigo-400 font-bold">•</span><span>{item_content}</span></div>')
+            else:
+                processed_lines.append(line)
+
+        result = "<br>".join(processed_lines)
+        return result
+
 
     with app.app_context():
         db.create_all()
@@ -55,3 +109,4 @@ app = create_app()
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port, debug=True)
+

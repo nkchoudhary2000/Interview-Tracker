@@ -59,3 +59,22 @@ function showToast(message, type = 'success') {
         toast.remove();
     }, 4000);
 }
+
+function toggleAccordion(targetId, event) {
+    if (event) {
+        if (event.target.closest('button, select, input, textarea, a, form, label')) {
+            return;
+        }
+    }
+    const el = document.getElementById(targetId);
+    if (el) {
+        el.classList.toggle('hidden');
+        if (event && event.currentTarget) {
+            const chevron = event.currentTarget.querySelector('.accordion-chevron');
+            if (chevron) {
+                chevron.classList.toggle('rotate-180');
+            }
+        }
+    }
+}
+

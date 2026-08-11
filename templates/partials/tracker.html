@@ -13,32 +13,27 @@
                        placeholder="Search role, company..."
                        hx-get="/tracker"
                        hx-target="#content-container"
+                       hx-include="[name='status']"
                        hx-trigger="keyup changed delay:300ms"
                        class="w-full bg-slate-900 border border-slate-700/60 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all">
             </div>
 
-            <!-- Status Filter Pills -->
-            <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-                {% set statuses = [
-                    ('All', counts.All, 'bg-slate-800 text-slate-300'),
-                    ('Wishlist', counts.Wishlist, 'bg-amber-950/60 text-amber-300 border-amber-800/40'),
-                    ('Applied', counts.Applied, 'bg-blue-950/60 text-blue-300 border-blue-800/40'),
-                    ('Interviewing', counts.Interviewing, 'bg-purple-950/60 text-purple-300 border-purple-800/40'),
-                    ('Offered', counts.Offered, 'bg-emerald-950/60 text-emerald-300 border-emerald-800/40'),
-                    ('Rejected', counts.Rejected, 'bg-rose-950/60 text-rose-300 border-rose-800/40')
-                ] %}
-
-                {% for s_name, s_count, s_style in statuses %}
-                <button hx-get="/tracker?status={{ s_name }}"
+            <!-- Status Filter Dropdown -->
+            <div class="relative w-full sm:w-60">
+                <select name="status"
+                        hx-get="/tracker"
                         hx-target="#content-container"
-                        class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-all duration-150 flex items-center space-x-1.5
-                               {% if current_status == s_name %} ring-2 ring-indigo-500 bg-indigo-600 text-white font-semibold {% else %} {{ s_style }} hover:brightness-125 {% endif %}">
-                    <span>{{ s_name }}</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-900/60 font-mono">{{ s_count }}</span>
-                </button>
-                {% endfor %}
+                        hx-trigger="change"
+                        hx-include="[name='search']"
+                        class="w-full bg-slate-900 border border-slate-700/60 text-slate-200 text-xs font-medium rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-indigo-500 cursor-pointer transition-all">
+                    <option value="All" {% if current_status == 'All' %}selected{% endif %}>All Statuses ({{ counts.All }})</option>
+                    {% for st in statuses %}
+                    <option value="{{ st }}" {% if current_status == st %}selected{% endif %}>{{ st }} ({{ counts.get(st, 0) }})</option>
+                    {% endfor %}
+                </select>
             </div>
         </div>
+
 
         <!-- Action Buttons -->
         <div class="flex items-center space-x-3 shrink-0">

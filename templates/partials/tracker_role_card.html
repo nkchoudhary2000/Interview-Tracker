@@ -1,7 +1,19 @@
-<div id="role-card-{{ role.id }}" class="glass-panel rounded-2xl border border-slate-800 hover:border-slate-700/80 transition-all overflow-hidden">
+<div id="role-card-{{ role.id }}" 
+     data-role-title="{{ role.title }}"
+     data-company-name="{{ role.company.name if role.company else '' }}"
+     data-category="{{ role.category or 'Full Stack' }}"
+     data-status="{{ role.status }}"
+     data-work-type="{{ role.work_location_type or 'Remote' }}"
+     data-location="{{ role.location or '' }}"
+     data-salary="{% if role.salary_min or role.salary_max %}{{ role.salary_min | currency }} - {{ role.salary_max | currency }}{% else %}N/A{% endif %}"
+     data-applied-date="{{ role.applied_date | format_date if role.applied_date else 'N/A' }}"
+     data-hr-details="{{ role.hr_details or '' }}"
+     data-description="{{ role.job_description or '' }}"
+     class="glass-panel rounded-2xl border border-slate-800 hover:border-slate-700/80 transition-all overflow-hidden">
     
-    <!-- Role Header Row -->
-    <div class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- Role Header Row (Click anywhere on panel header to expand/collapse) -->
+    <div onclick="toggleAccordion('details-{{ role.id }}', event)" 
+         class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:bg-slate-900/40 transition-colors">
         
         <!-- Left: Info -->
         <div class="flex items-start space-x-4">
@@ -16,6 +28,9 @@
                           {% elif role.work_location_type == 'Hybrid' %} bg-purple-950/60 text-purple-300 border-purple-800/40
                           {% else %} bg-amber-950/60 text-amber-300 border-amber-800/40 {% endif %}">
                         {{ role.work_location_type or 'Remote' }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-950/80 text-indigo-300 border border-indigo-800/60">
+                        {{ role.category or 'Full Stack' }}
                     </span>
                 </div>
 
@@ -33,7 +48,7 @@
         </div>
 
         <!-- Right: Status Dropdown & Actions -->
-        <div class="flex items-center space-x-3 shrink-0">
+        <div class="flex items-center space-x-2 shrink-0">
             
             <!-- HTMX Inline Status Changer -->
             <form hx-post="/tracker/role/{{ role.id }}/status" 
@@ -58,11 +73,28 @@
                 </select>
             </form>
 
+            <!-- LEVEL 1: Edit Application Button -->
+            <button onclick="openModal('edit-role-modal-{{ role.id }}')"
+                    class="p-2 rounded-xl bg-slate-900 hover:bg-indigo-950/80 text-slate-300 hover:text-indigo-300 border border-slate-800 transition-all text-xs flex items-center space-x-1"
+                    title="Edit Application Details">
+                <i class="fas fa-pen text-indigo-400"></i>
+                <span class="hidden sm:inline text-[11px] font-medium">Edit</span>
+            </button>
+
+            <!-- LEVEL 1: Copy Full Application Markdown Button -->
+            <button onclick="copyRoleCardToMarkdown({{ role.id }})"
+                    class="p-2 rounded-xl bg-slate-900 hover:bg-indigo-950/80 text-slate-300 hover:text-indigo-300 border border-slate-800 transition-all text-xs flex items-center space-x-1"
+                    title="Copy Full Application to Clipboard (Markdown)">
+                <i class="fas fa-copy text-indigo-400"></i>
+                <span class="hidden sm:inline text-[11px] font-medium">Copy MD</span>
+            </button>
+
+
             <!-- Toggle Details Accordion Button -->
-            <button onclick="document.getElementById('details-{{ role.id }}').classList.toggle('hidden')"
+            <button onclick="toggleAccordion('details-{{ role.id }}', event)"
                     class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-medium border border-slate-700 transition-all flex items-center space-x-1.5">
                 <span>Rounds ({{ role.rounds | length }})</span>
-                <i class="fas fa-chevron-down text-[10px]"></i>
+                <i class="accordion-chevron fas fa-chevron-down text-[10px] transition-transform duration-200"></i>
             </button>
 
             <!-- Delete Application Button -->
@@ -77,16 +109,50 @@
 
     </div>
 
-    <!-- Accordion Details Container -->
-    <div id="details-{{ role.id }}" class="hidden border-t border-slate-800/80 bg-slate-950/40 p-5 space-y-6">
+    <!-- Accordion Details Container (Preserves expanded state during HTMX updates) -->
+    <div id="details-{{ role.id }}" class="{% if not expanded %}hidden{% endif %} border-t border-slate-800/80 bg-slate-950/40 p-5 space-y-6">
+
         
-        <!-- Job Description Snippet if present -->
-        {% if role.job_description %}
-        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-            <p class="font-semibold text-slate-400 mb-1"><i class="fas fa-align-left mr-1.5 text-indigo-400"></i>Job Overview:</p>
-            <p class="whitespace-pre-line text-slate-300 line-clamp-3">{{ role.job_description }}</p>
+        <!-- LEVEL 2: Job Overview Section & LLM Skill Badges -->
+        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 space-y-2">
+            {% if role.job_description %}
+            <div class="flex items-center justify-between border-b border-slate-800/60 pb-1.5">
+                <p class="font-semibold text-slate-400"><i class="fas fa-align-left mr-1.5 text-indigo-400"></i>Job Overview:</p>
+                <div class="flex items-center space-x-2">
+                    <button onclick="openModal('edit-role-modal-{{ role.id }}')" 
+                            class="text-slate-400 hover:text-indigo-300 text-xs flex items-center space-x-1 transition-all" 
+                            title="Edit Job Overview">
+                        <i class="fas fa-pen text-[10px] text-indigo-400"></i>
+                        <span class="text-[10px] font-medium">Edit</span>
+                    </button>
+                    <button onclick="copyOverviewToMarkdown({{ role.id }})" 
+                            class="text-slate-400 hover:text-indigo-300 text-xs flex items-center space-x-1 transition-all" 
+                            title="Copy Job Overview to Clipboard (Markdown)">
+                        <i class="fas fa-copy text-[10px] text-indigo-400"></i>
+                        <span class="text-[10px] font-medium">Copy Overview</span>
+                    </button>
+                </div>
+            </div>
+            <p class="whitespace-pre-line text-slate-300 pt-1">{{ role.job_description }}</p>
+            {% endif %}
+
+            <!-- Automatic Skill Badges (Powered by LLM Job Description Study Engine) -->
+            {% set skills = role.skill_badges %}
+            {% if skills %}
+            <div class="pt-2 flex flex-wrap items-center gap-1.5 {% if role.job_description %}border-t border-slate-800/60{% endif %}">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1 flex items-center">
+                    <i class="fas fa-tags text-indigo-400 mr-1"></i>Key Skill Badges:
+                </span>
+                {% for skill in skills %}
+                <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-semibold bg-indigo-950/80 text-indigo-300 border border-indigo-800/60 shadow-sm flex items-center space-x-1">
+                    <i class="fas fa-code text-[8px] text-indigo-400"></i>
+                    <span>{{ skill }}</span>
+                </span>
+                {% endfor %}
+            </div>
+            {% endif %}
         </div>
-        {% endif %}
+
 
         <!-- Multi-Stage Rounds Section Header -->
         <div class="flex items-center justify-between">
@@ -102,14 +168,21 @@
             </button>
         </div>
 
-        <!-- Rounds List -->
+        <!-- LEVEL 3: Rounds List -->
         {% if role.rounds %}
         <div class="space-y-4">
             {% for round in role.rounds %}
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div id="round-container-{{ round.id }}" 
+                 data-round-number="{{ round.round_number }}"
+                 data-round-name="{{ round.name }}"
+                 data-round-status="{{ round.status }}"
+                 data-round-scheduled="{{ round.scheduled_at.strftime('%b %d, %I:%M %p') if round.scheduled_at else '' }}"
+                 data-round-followup="{{ round.follow_up_date | format_date if round.follow_up_date else '' }}"
+                 class="round-container bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
                 
-                <!-- Round Header -->
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/60 pb-3">
+                <!-- Round Header Row (Click panel header to expand/collapse round body) -->
+                <div onclick="toggleAccordion('round-body-{{ round.id }}', event)" 
+                     class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/60 pb-3 cursor-pointer hover:bg-slate-950/60 p-1.5 rounded-lg transition-colors">
                     <div class="flex items-center space-x-3">
                         <span class="w-6 h-6 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800 flex items-center justify-center text-xs font-bold font-mono">
                             {{ round.round_number }}
@@ -137,6 +210,23 @@
                         </span>
                         {% endif %}
 
+                        <!-- LEVEL 3 Edit Round Button -->
+                        <button onclick="openModal('edit-round-modal-{{ round.id }}')" 
+                                class="text-slate-400 hover:text-indigo-300 transition-all text-xs" 
+                                title="Edit Round Details">
+                            <i class="fas fa-pen text-indigo-400 text-[10px]"></i>
+                        </button>
+
+                        <!-- LEVEL 3 Copy Round Markdown Button -->
+                        <button onclick="copyRoundToMarkdown({{ round.id }})" 
+                                class="text-slate-400 hover:text-indigo-300 transition-all text-xs" 
+                                title="Copy Round to Clipboard (Markdown)">
+                            <i class="fas fa-copy text-indigo-400"></i>
+                        </button>
+
+
+                        <i class="accordion-chevron fas fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200"></i>
+
                         <button hx-delete="/tracker/round/{{ round.id }}/delete"
                                 hx-target="#role-card-{{ role.id }}"
                                 hx-swap="outerHTML"
@@ -147,82 +237,195 @@
                     </div>
                 </div>
 
-                <!-- Interviewers List -->
-                <div class="space-y-1">
-                    <div class="flex items-center justify-between text-[11px] text-slate-400">
-                        <span class="font-medium"><i class="fas fa-user-group mr-1 text-slate-500"></i>Interviewers:</span>
-                        <button onclick="openModal('add-interviewer-modal-{{ round.id }}')" class="text-indigo-400 hover:underline">
-                            + Add Interviewer
-                        </button>
-                    </div>
-                    {% if round.interviewers %}
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        {% for i in round.interviewers %}
-                        <div class="bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg text-xs flex items-center space-x-2 text-slate-300">
-                            <i class="fas fa-user text-indigo-400 text-[10px]"></i>
-                            <span>{{ i.name }} {% if i.role %}<span class="text-slate-500">({{ i.role }})</span>{% endif %}</span>
-                            <button hx-delete="/tracker/interviewer/{{ i.id }}/delete"
-                                    hx-target="#role-card-{{ role.id }}"
-                                    hx-swap="outerHTML"
-                                    class="text-slate-600 hover:text-rose-400 text-[10px]">
-                                <i class="fas fa-times"></i>
+                <!-- Round Body Content (Preserves open state on update) -->
+                <div id="round-body-{{ round.id }}" class="{% if expanded_round_id != round.id %}hidden{% endif %} space-y-3 pt-2">
+
+                    
+                    <!-- Interviewers List -->
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[11px] text-slate-400">
+                            <span class="font-medium"><i class="fas fa-user-group mr-1 text-slate-500"></i>Interviewers:</span>
+                            <button onclick="openModal('add-interviewer-modal-{{ round.id }}')" class="text-indigo-400 hover:underline">
+                                + Add Interviewer
                             </button>
                         </div>
-                        {% endfor %}
-                    </div>
-                    {% else %}
-                    <p class="text-[11px] text-slate-500 italic">No interviewers logged for this round.</p>
-                    {% endif %}
-                </div>
-
-                <!-- Q&A Feedback Entries -->
-                <div class="space-y-2 pt-2">
-                    <div class="flex items-center justify-between text-[11px] text-slate-400">
-                        <span class="font-medium"><i class="fas fa-comments mr-1 text-purple-400"></i>Granular Questions & Answers:</span>
-                        <button onclick="openModal('add-qa-modal-{{ round.id }}')" class="text-indigo-400 hover:underline font-medium">
-                            + Log Q&A / Feedback
-                        </button>
-                    </div>
-
-                    {% if round.questions %}
-                    <div class="space-y-2">
-                        {% for qa in round.questions %}
-                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3 text-xs space-y-1">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center space-x-2">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-950 text-indigo-300 border border-indigo-800/60">
-                                        {{ qa.category }}
-                                    </span>
-                                    <span class="text-amber-400 text-[10px]">
-                                        {% for star in range(qa.rating) %}★{% endfor %}
-                                    </span>
-                                </div>
-                                <button hx-delete="/tracker/qa/{{ qa.id }}/delete"
+                        {% if round.interviewers %}
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            {% for i in round.interviewers %}
+                            <div data-interviewer-name="{{ i.name }}{% if i.role %} ({{ i.role }}){% endif %}" 
+                                 class="interviewer-item bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg text-xs flex items-center space-x-2 text-slate-300">
+                                <i class="fas fa-user text-indigo-400 text-[10px]"></i>
+                                <span>{{ i.name }} {% if i.role %}<span class="text-slate-500">({{ i.role }})</span>{% endif %}</span>
+                                <button hx-delete="/tracker/interviewer/{{ i.id }}/delete"
                                         hx-target="#role-card-{{ role.id }}"
                                         hx-swap="outerHTML"
-                                        class="text-slate-600 hover:text-rose-400">
-                                    <i class="fas fa-trash text-[10px]"></i>
+                                        class="text-slate-600 hover:text-rose-400 text-[10px]">
+                                    <i class="fas fa-times"></i>
                                 </button>
                             </div>
-
-                            <p class="font-medium text-slate-200">Q: {{ qa.question }}</p>
-                            {% if qa.answer %}
-                            <p class="text-slate-400 bg-slate-900/60 p-2 rounded-lg font-mono text-[11px]">A: {{ qa.answer }}</p>
-                            {% endif %}
+                            {% endfor %}
                         </div>
-                        {% endfor %}
+                        {% else %}
+                        <p class="text-[11px] text-slate-500 italic">No interviewers logged for this round.</p>
+                        {% endif %}
                     </div>
-                    {% else %}
-                    <p class="text-[11px] text-slate-500 italic">No Q&A recorded yet.</p>
-                    {% endif %}
+
+                    <!-- LEVEL 4: Q&A Feedback Entries Header -->
+                    <div class="space-y-2 pt-2">
+                        <div onclick="toggleAccordion('qa-list-{{ round.id }}', event)" 
+                             class="flex items-center justify-between text-[11px] text-slate-400 cursor-pointer hover:text-slate-200 transition-colors p-1 rounded font-medium">
+                            <span class="flex items-center space-x-1.5">
+                                <i class="fas fa-comments text-purple-400"></i>
+                                <span>Granular Questions & Answers ({{ round.questions | length }})</span>
+                                <i class="accordion-chevron fas fa-chevron-down text-[9px] text-slate-500 transition-transform duration-200"></i>
+                            </span>
+                            <button onclick="openModal('add-qa-modal-{{ round.id }}')" class="text-indigo-400 hover:underline font-medium">
+                                + Log Q&A / Feedback
+                            </button>
+                        </div>
+
+                        <!-- Q&A Items List (Preserves open state on update) -->
+                        <div id="qa-list-{{ round.id }}" class="{% if expanded_round_id != round.id %}hidden{% endif %} space-y-2 pt-1">
+
+                            {% if round.questions %}
+                            {% for qa in round.questions %}
+                            <div id="qa-item-{{ qa.id }}"
+                                 data-qa-category="{{ qa.category }}"
+                                 data-qa-rating="{{ qa.rating }}"
+                                 data-qa-question="{{ qa.question }}"
+                                 data-qa-answer="{{ qa.answer or '' }}"
+                                 class="qa-item bg-slate-950/80 border border-slate-800/80 rounded-xl p-3 text-xs space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-950 text-indigo-300 border border-indigo-800/60">
+                                            {{ qa.category }}
+                                        </span>
+                                        <span class="text-amber-400 text-[10px]">
+                                            {% for star in range(qa.rating) %}★{% endfor %}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                         <!-- LEVEL 4 Edit Q&A Button -->
+                                         <button onclick="openModal('edit-qa-modal-{{ qa.id }}')" 
+                                                 class="text-slate-400 hover:text-indigo-300 transition-all text-xs" 
+                                                 title="Edit Q&A Feedback">
+                                             <i class="fas fa-pen text-indigo-400 text-[10px]"></i>
+                                         </button>
+                                        <button onclick="copyQAToMarkdown({{ qa.id }})" 
+                                                class="text-slate-400 hover:text-indigo-300 transition-all text-xs" 
+                                                title="Copy Q&A to Clipboard (Markdown)">
+                                            <i class="fas fa-copy text-indigo-400 text-[11px]"></i>
+                                        </button>
+                                        <button hx-delete="/tracker/qa/{{ qa.id }}/delete"
+                                                hx-target="#role-card-{{ role.id }}"
+                                                hx-swap="outerHTML"
+                                                class="text-slate-600 hover:text-rose-400">
+                                            <i class="fas fa-trash text-[10px]"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <p onclick="copyQuestionText(this, event)" 
+                                   data-question="{{ qa.question }}"
+                                   class="font-semibold text-slate-100 hover:text-indigo-300 cursor-pointer transition-colors py-0.5 select-text" 
+                                   title="Click to copy question text">
+                                    Q: {{ qa.question }}
+                                </p>
+
+
+
+
+                                {% if qa.answer %}
+                                <div class="mt-1.5 p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-300 text-xs font-sans leading-relaxed">
+                                    <span class="font-bold text-indigo-400 block text-[10px] uppercase tracking-wider mb-1">A / Notes:</span>
+                                    <div class="whitespace-pre-wrap space-y-1 text-slate-200">
+                                        {{ qa.answer | render_markdown | safe }}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- MODAL: EDIT Q&A -->
+                            <div id="edit-qa-modal-{{ qa.id }}" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 text-left overflow-y-auto">
+                                <div class="glass-panel w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto">
+                                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-900/90">
+                                        <h3 class="text-sm font-bold text-white">Edit Interview Q&A Feedback</h3>
+                                        <button onclick="closeModal('edit-qa-modal-{{ qa.id }}')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <form hx-post="/tracker/qa/{{ qa.id }}/edit" 
+                                          hx-target="#role-card-{{ role.id }}" 
+                                          hx-swap="outerHTML"
+                                          onsubmit="closeModal('edit-qa-modal-{{ qa.id }}')" 
+                                          class="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
+
+                                        <div>
+                                            <label class="block text-xs font-medium text-slate-300 mb-1">Question Asked *</label>
+                                            <textarea name="question" required rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">{{ qa.question }}</textarea>
+                                        </div>
+                                        <div>
+                                            <div class="flex items-center justify-between mb-1">
+                                                <label class="block text-xs font-medium text-slate-300">Your Answer / Notes (Rich Text, Emojis & Markdown Supported)</label>
+                                                <div class="flex items-center space-x-1 text-[10px]">
+                                                    <button type="button" onclick="const t = this.form.answer; t.value += ' **bold** '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">B</button>
+                                                    <button type="button" onclick="const t = this.form.answer; t.value += ' `code` '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">`c`</button>
+                                                    <button type="button" onclick="const t = this.form.answer; t.value += '\n- '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">• List</button>
+                                                    <button type="button" onclick="const t = this.form.answer; t.value += ' 🚀 '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">🚀</button>
+                                                    <button type="button" onclick="const t = this.form.answer; t.value += ' 💡 '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">💡</button>
+                                                    <button type="button" onclick="const t = this.form.answer; t.value += ' ✅ '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">✅</button>
+                                                </div>
+                                            </div>
+                                            <textarea name="answer" rows="4" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 font-sans leading-relaxed">{{ qa.answer or '' }}</textarea>
+                                        </div>
+
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-xs font-medium text-slate-300 mb-1">Category</label>
+                                                <select name="category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                                                    <option value="Technical" {% if qa.category == 'Technical' %}selected{% endif %}>Technical</option>
+                                                    <option value="System Design" {% if qa.category == 'System Design' %}selected{% endif %}>System Design</option>
+                                                    <option value="Behavioral" {% if qa.category == 'Behavioral' %}selected{% endif %}>Behavioral</option>
+                                                    <option value="Resume" {% if qa.category == 'Resume' %}selected{% endif %}>Resume</option>
+                                                    <option value="Cultural" {% if qa.category == 'Cultural' %}selected{% endif %}>Cultural</option>
+                                                    <option value="Other" {% if qa.category == 'Other' %}selected{% endif %}>Other</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-medium text-slate-300 mb-1">Self Rating (1-5)</label>
+                                                <select name="rating" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                                                    <option value="5" {% if qa.rating == 5 %}selected{% endif %}>5 ★★★★★ (Nailed it)</option>
+                                                    <option value="4" {% if qa.rating == 4 %}selected{% endif %}>4 ★★★★☆ (Good)</option>
+                                                    <option value="3" {% if qa.rating == 3 %}selected{% endif %}>3 ★★★☆☆ (Average)</option>
+                                                    <option value="2" {% if qa.rating == 2 %}selected{% endif %}>2 ★★☆☆☆ (Needs Work)</option>
+                                                    <option value="1" {% if qa.rating == 1 %}selected{% endif %}>1 ★☆☆☆☆ (Struggled)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="flex justify-end space-x-3 pt-2">
+                                            <button type="button" onclick="closeModal('edit-qa-modal-{{ qa.id }}')" class="px-4 py-2 text-xs text-slate-400 hover:text-white">Cancel</button>
+                                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Update Q&A</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                            {% endfor %}
+
+                            {% else %}
+                            <p class="text-[11px] text-slate-500 italic px-1">No Q&A recorded yet.</p>
+                            {% endif %}
+
+                        </div>
+                    </div>
+
                 </div>
 
             </div>
 
+
+
             <!-- MODAL: ADD INTERVIEWER FOR ROUND -->
-            <div id="add-interviewer-modal-{{ round.id }}" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-                <div class="glass-panel w-full max-w-md rounded-2xl border border-slate-700 shadow-2xl overflow-hidden">
-                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div id="add-interviewer-modal-{{ round.id }}" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 text-left overflow-y-auto">
+                <div class="glass-panel w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto">
+                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-900/90">
                         <h3 class="text-sm font-bold text-white">Add Interviewer to Round {{ round.round_number }}</h3>
                         <button onclick="closeModal('add-interviewer-modal-{{ round.id }}')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
                     </div>
@@ -230,7 +433,7 @@
                           hx-target="#role-card-{{ role.id }}" 
                           hx-swap="outerHTML"
                           onsubmit="closeModal('add-interviewer-modal-{{ round.id }}')" 
-                          class="p-6 space-y-4">
+                          class="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
                         <div>
                             <label class="block text-xs font-medium text-slate-300 mb-1">Interviewer Name *</label>
                             <input type="text" name="name" required placeholder="e.g. Sarah Connor" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
@@ -243,18 +446,18 @@
                             <label class="block text-xs font-medium text-slate-300 mb-1">LinkedIn URL</label>
                             <input type="url" name="linkedin_url" placeholder="https://linkedin.com/in/..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
                         </div>
-                        <div class="flex justify-end space-x-3">
-                            <button type="button" onclick="closeModal('add-interviewer-modal-{{ round.id }}')" class="px-4 py-2 text-xs text-slate-400">Cancel</button>
-                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Add Interviewer</button>
+                        <div class="flex justify-end space-x-3 pt-2">
+                            <button type="button" onclick="closeModal('add-interviewer-modal-{{ round.id }}')" class="px-4 py-2 text-xs text-slate-400 hover:text-white">Cancel</button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Add Interviewer</button>
                         </div>
                     </form>
                 </div>
             </div>
 
             <!-- MODAL: ADD Q&A FOR ROUND -->
-            <div id="add-qa-modal-{{ round.id }}" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-                <div class="glass-panel w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl overflow-hidden">
-                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div id="add-qa-modal-{{ round.id }}" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 text-left overflow-y-auto">
+                <div class="glass-panel w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto">
+                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-900/90">
                         <h3 class="text-sm font-bold text-white">Log Interview Q&A Feedback</h3>
                         <button onclick="closeModal('add-qa-modal-{{ round.id }}')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
                     </div>
@@ -262,15 +465,26 @@
                           hx-target="#role-card-{{ role.id }}" 
                           hx-swap="outerHTML"
                           onsubmit="closeModal('add-qa-modal-{{ round.id }}')" 
-                          class="p-6 space-y-4">
+                          class="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
                         <div>
                             <label class="block text-xs font-medium text-slate-300 mb-1">Question Asked *</label>
                             <textarea name="question" required rows="2" placeholder="e.g. How do you handle database migration and schema updates?" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300 mb-1">Your Answer / Notes</label>
-                            <textarea name="answer" rows="3" placeholder="Summary of your response, follow-up thoughts..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-medium text-slate-300">Your Answer / Notes (Rich Text, Emojis & Markdown Supported)</label>
+                                <div class="flex items-center space-x-1 text-[10px]">
+                                    <button type="button" onclick="const t = this.form.answer; t.value += ' **bold** '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" title="Add Bold Text">B</button>
+                                    <button type="button" onclick="const t = this.form.answer; t.value += ' `code` '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono" title="Add Inline Code">`c`</button>
+                                    <button type="button" onclick="const t = this.form.answer; t.value += '\n- '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300" title="Add Bullet List">• List</button>
+                                    <button type="button" onclick="const t = this.form.answer; t.value += ' 🚀 '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">🚀</button>
+                                    <button type="button" onclick="const t = this.form.answer; t.value += ' 💡 '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">💡</button>
+                                    <button type="button" onclick="const t = this.form.answer; t.value += ' ✅ '; t.focus();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">✅</button>
+                                </div>
+                            </div>
+                            <textarea name="answer" rows="4" placeholder="Supports multiline text, markdown (**bold**, `code`, - bullet lists) and emojis 🚀..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 font-sans leading-relaxed"></textarea>
                         </div>
+
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-medium text-slate-300 mb-1">Category</label>
@@ -294,24 +508,70 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="flex justify-end space-x-3">
-                            <button type="button" onclick="closeModal('add-qa-modal-{{ round.id }}')" class="px-4 py-2 text-xs text-slate-400">Cancel</button>
-                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Save Q&A</button>
+                        <div class="flex justify-end space-x-3 pt-2">
+                            <button type="button" onclick="closeModal('add-qa-modal-{{ round.id }}')" class="px-4 py-2 text-xs text-slate-400 hover:text-white">Cancel</button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Save Q&A</button>
                         </div>
                     </form>
                 </div>
             </div>
 
+            <!-- MODAL: EDIT INTERVIEW ROUND -->
+            <div id="edit-round-modal-{{ round.id }}" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 text-left overflow-y-auto">
+                <div class="glass-panel w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto">
+                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-900/90">
+                        <h3 class="text-sm font-bold text-white">Edit Interview Round {{ round.round_number }}</h3>
+                        <button onclick="closeModal('edit-round-modal-{{ round.id }}')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+                    </div>
+                    <form hx-post="/tracker/round/{{ round.id }}/edit" 
+                          hx-target="#role-card-{{ role.id }}" 
+                          hx-swap="outerHTML"
+                          onsubmit="closeModal('edit-round-modal-{{ round.id }}')" 
+                          class="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Round Name *</label>
+                            <input type="text" name="name" value="{{ round.name }}" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Scheduled Date/Time</label>
+                                <input type="datetime-local" name="scheduled_at" value="{{ round.scheduled_at.strftime('%Y-%m-%dT%H:%M') if round.scheduled_at else '' }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Round Status</label>
+                                <select name="status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                                    <option value="Scheduled" {% if round.status == 'Scheduled' %}selected{% endif %}>Scheduled</option>
+                                    <option value="Completed" {% if round.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                    <option value="Passed" {% if round.status == 'Passed' %}selected{% endif %}>Passed</option>
+                                    <option value="Failed" {% if round.status == 'Failed' %}selected{% endif %}>Failed</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Follow-up Target Date</label>
+                            <input type="date" name="follow_up_date" value="{{ round.follow_up_date.strftime('%Y-%m-%d') if round.follow_up_date else '' }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div class="flex justify-end space-x-3 pt-2">
+                            <button type="button" onclick="closeModal('edit-round-modal-{{ round.id }}')" class="px-4 py-2 text-xs text-slate-400 hover:text-white">Cancel</button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Update Round</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+
+
             {% endfor %}
+
         </div>
         {% else %}
         <p class="text-xs text-slate-500 italic">No interview rounds scheduled yet for this application.</p>
         {% endif %}
 
         <!-- MODAL: ADD ROUND FOR ROLE -->
-        <div id="add-round-modal-{{ role.id }}" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-            <div class="glass-panel w-full max-w-md rounded-2xl border border-slate-700 shadow-2xl overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div id="add-round-modal-{{ role.id }}" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 text-left overflow-y-auto">
+            <div class="glass-panel w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto">
+                <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-900/90">
                     <h3 class="text-sm font-bold text-white">Add Interview Round</h3>
                     <button onclick="closeModal('add-round-modal-{{ role.id }}')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
                 </div>
@@ -319,7 +579,7 @@
                       hx-target="#role-card-{{ role.id }}" 
                       hx-swap="outerHTML"
                       onsubmit="closeModal('add-round-modal-{{ role.id }}')" 
-                      class="p-6 space-y-4">
+                      class="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Round Name *</label>
                         <select name="name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
@@ -350,9 +610,9 @@
                         <label class="block text-xs font-medium text-slate-300 mb-1">Follow-up Target Date</label>
                         <input type="date" name="follow_up_date" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
                     </div>
-                    <div class="flex justify-end space-x-3">
-                        <button type="button" onclick="closeModal('add-round-modal-{{ role.id }}')" class="px-4 py-2 text-xs text-slate-400">Cancel</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Create Round</button>
+                    <div class="flex justify-end space-x-3 pt-2">
+                        <button type="button" onclick="closeModal('add-round-modal-{{ role.id }}')" class="px-4 py-2 text-xs text-slate-400 hover:text-white">Cancel</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Create Round</button>
                     </div>
                 </form>
             </div>
@@ -360,4 +620,91 @@
 
     </div>
 
+    <!-- MODAL: EDIT ROLE APPLICATION (ROOT LEVEL OUTSIDE DETAILS CONTAINER) -->
+    <div id="edit-role-modal-{{ role.id }}" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 text-left overflow-y-auto">
+        <div class="glass-panel w-full max-w-xl max-h-[85vh] flex flex-col rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-900/90">
+                <h3 class="text-sm font-bold text-white">Edit Job Application Details</h3>
+                <button onclick="closeModal('edit-role-modal-{{ role.id }}')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form hx-post="/tracker/role/{{ role.id }}/edit" 
+                  hx-target="#role-card-{{ role.id }}" 
+                  hx-swap="outerHTML"
+                  onsubmit="closeModal('edit-role-modal-{{ role.id }}')" 
+                  class="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Company Name *</label>
+                        <input type="text" name="company_name" value="{{ role.company.name if role.company else '' }}" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Role Title *</label>
+                        <input type="text" name="title" value="{{ role.title }}" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Category</label>
+                        <input type="text" name="category" value="{{ role.category or 'Full Stack' }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Work Type</label>
+                        <select name="work_location_type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                            <option value="Remote" {% if role.work_location_type == 'Remote' %}selected{% endif %}>Remote</option>
+                            <option value="Hybrid" {% if role.work_location_type == 'Hybrid' %}selected{% endif %}>Hybrid</option>
+                            <option value="Onsite" {% if role.work_location_type == 'Onsite' %}selected{% endif %}>Onsite</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Status</label>
+                        <select name="status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                            <option value="Wishlist" {% if role.status == 'Wishlist' %}selected{% endif %}>Wishlist</option>
+                            <option value="Applied" {% if role.status == 'Applied' %}selected{% endif %}>Applied</option>
+                            <option value="Interviewing" {% if role.status == 'Interviewing' %}selected{% endif %}>Interviewing</option>
+                            <option value="Offered" {% if role.status == 'Offered' %}selected{% endif %}>Offered</option>
+                            <option value="Accepted" {% if role.status == 'Accepted' %}selected{% endif %}>Accepted</option>
+                            <option value="Rejected" {% if role.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Location</label>
+                        <input type="text" name="location" value="{{ role.location or '' }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">HR / Recruiter Details</label>
+                        <input type="text" name="hr_details" value="{{ role.hr_details or '' }}" placeholder="Name, Email, Phone..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Salary Min ($)</label>
+                        <input type="number" step="1000" name="salary_min" value="{{ role.salary_min or 0 }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Salary Max ($)</label>
+                        <input type="number" step="1000" name="salary_max" value="{{ role.salary_max or 0 }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Job Overview / Description</label>
+                    <textarea name="job_description" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">{{ role.job_description or '' }}</textarea>
+                </div>
+
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeModal('edit-role-modal-{{ role.id }}')" class="px-4 py-2 text-xs text-slate-400 hover:text-white">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
 </div>
+
+

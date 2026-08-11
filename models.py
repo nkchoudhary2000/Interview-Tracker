@@ -32,6 +32,8 @@ class JobRole(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_id = db.Column(db.Integer, db.ForeignKey('companies.id', ondelete='CASCADE'), nullable=False)
     title = db.Column(db.String(150), nullable=False)
+    category = db.Column(db.String(100), nullable=True, default='Full Stack')
+    hr_details = db.Column(db.String(255), nullable=True)
     location = db.Column(db.String(120), nullable=True)
     work_location_type = db.Column(db.String(50), default='Remote') # Remote, Hybrid, Onsite
     salary_min = db.Column(db.Float, nullable=True, default=0.0)
@@ -44,23 +46,33 @@ class JobRole(db.Model):
     rounds = db.relationship('Round', backref='job_role', cascade='all, delete-orphan', lazy=True, order_by='Round.round_number')
     compensation_model = db.relationship('CompensationModel', backref='job_role', uselist=False, cascade='all, delete-orphan', lazy=True)
 
+    @property
+    def skill_badges(self):
+        from utils.jd_parser import extract_skill_tags
+        return extract_skill_tags(self.job_description or '', self.title or '', self.category or '')
+
     def to_dict(self):
         return {
             'id': self.id,
             'company_id': self.company_id,
             'company_name': self.company.name if self.company else '',
             'title': self.title,
+            'category': self.category or 'Full Stack',
+            'hr_details': self.hr_details or '',
             'location': self.location,
             'work_location_type': self.work_location_type,
             'salary_min': self.salary_min,
             'salary_max': self.salary_max,
             'status': self.status,
             'job_description': self.job_description,
+            'skill_badges': self.skill_badges,
             'applied_date': self.applied_date.isoformat() if self.applied_date else None,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'rounds': [r.to_dict() for r in self.rounds],
             'compensation_model': self.compensation_model.to_dict() if self.compensation_model else None
         }
+
+
 
 class Round(db.Model):
     __tablename__ = 'rounds'
@@ -184,3 +196,22 @@ class CompensationModel(db.Model):
             'notes': self.notes,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
+
+class DropdownOption(db.Model):
+    __tablename__ = 'dropdown_options'
+
+    id = db.Column(db.Integer, primary_key=True)
+    category_type = db.Column(db.String(50), nullable=False) # 'status', 'round_name', 'work_type', 'qa_category', 'job_category'
+    value = db.Column(db.String(100), nullable=False)
+    label = db.Column(db.String(100), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'category_type': self.category_type,
+            'value': self.value,
+            'label': self.label,
+            'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+

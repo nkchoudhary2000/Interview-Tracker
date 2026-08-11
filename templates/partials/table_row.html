@@ -1,0 +1,109 @@
+<tr id="table-row-{{ role.id }}" class="border-b border-slate-800/80 hover:bg-slate-900/50 transition-colors">
+    <!-- 1. Serial No -->
+    <td class="px-4 py-3 text-xs font-mono text-slate-400 font-semibold">
+        #{{ serial }}
+    </td>
+
+    <!-- 2. Company -->
+    <td class="px-4 py-3 text-xs font-bold text-white whitespace-nowrap">
+        <div class="flex items-center space-x-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-950 text-indigo-300 border border-indigo-800 flex items-center justify-center font-mono text-[10px] uppercase">
+                {{ role.company.name[:2] if role.company else 'JO' }}
+            </span>
+            <span class="text-indigo-300 font-semibold">{{ role.company.name if role.company else 'N/A' }}</span>
+        </div>
+    </td>
+
+    <!-- 3. Role Applied -->
+    <td class="px-4 py-3 text-xs text-slate-100 font-medium whitespace-nowrap">
+        <form hx-post="/table/role/{{ role.id }}/update" hx-target="#table-row-{{ role.id }}" hx-swap="outerHTML" class="inline">
+            <input type="hidden" name="serial" value="{{ serial }}">
+            <input type="text" name="title" value="{{ role.title }}" 
+                   onchange="this.form.dispatchEvent(new Event('submit', { bubbles: true }))"
+                   class="bg-transparent border border-transparent hover:border-slate-700 focus:border-indigo-500 rounded px-2 py-1 text-xs text-slate-100 focus:bg-slate-900 focus:outline-none w-48 font-medium">
+        </form>
+    </td>
+
+    <!-- 4. Category -->
+    <td class="px-4 py-3 text-xs whitespace-nowrap">
+        <form hx-post="/table/role/{{ role.id }}/update" hx-target="#table-row-{{ role.id }}" hx-swap="outerHTML" class="inline">
+            <input type="hidden" name="serial" value="{{ serial }}">
+            <select name="category" 
+                    onchange="this.form.dispatchEvent(new Event('submit', { bubbles: true }))"
+                    class="bg-slate-900 border border-slate-700/80 text-purple-300 text-xs rounded-lg px-2.5 py-1 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer">
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if (role.category or 'Full Stack') == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </td>
+
+    <!-- 5. HR's Details -->
+    <td class="px-4 py-3 text-xs">
+        <form hx-post="/table/role/{{ role.id }}/update" hx-target="#table-row-{{ role.id }}" hx-swap="outerHTML" class="inline">
+            <input type="hidden" name="serial" value="{{ serial }}">
+            <input type="text" name="hr_details" value="{{ role.hr_details or '' }}" 
+                   placeholder="+ Add HR email/contact"
+                   onchange="this.form.dispatchEvent(new Event('submit', { bubbles: true }))"
+                   class="bg-slate-900/60 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-lg px-2.5 py-1 text-xs text-slate-300 placeholder-slate-600 focus:outline-none w-48 font-mono">
+        </form>
+    </td>
+
+    <!-- 6. Interview Status (Dropdown) -->
+    <td class="px-4 py-3 text-xs whitespace-nowrap">
+        <form hx-post="/table/role/{{ role.id }}/update" hx-target="#table-row-{{ role.id }}" hx-swap="outerHTML" class="inline">
+            <input type="hidden" name="serial" value="{{ serial }}">
+            <select name="status" 
+                    onchange="this.form.dispatchEvent(new Event('submit', { bubbles: true }))"
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer focus:outline-none transition-all
+                           {% if role.status == 'Wishlist' %} bg-amber-950 text-amber-300 border-amber-800
+                           {% elif role.status == 'Applied' %} bg-blue-950 text-blue-300 border-blue-800
+                           {% elif role.status == 'Interviewing' %} bg-purple-950 text-purple-300 border-purple-800
+                           {% elif role.status == 'Offered' %} bg-emerald-950 text-emerald-300 border-emerald-800
+                           {% elif role.status == 'Accepted' %} bg-indigo-950 text-indigo-300 border-indigo-800
+                           {% else %} bg-rose-950 text-rose-300 border-rose-800 {% endif %}">
+                {% for st in statuses %}
+                <option value="{{ st }}" {% if role.status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </td>
+
+    <!-- 7. Round (Dropdown) -->
+    <td class="px-4 py-3 text-xs whitespace-nowrap">
+        {% set latest_round = role.rounds[-1] if role.rounds else None %}
+        <form hx-post="/table/role/{{ role.id }}/update" hx-target="#table-row-{{ role.id }}" hx-swap="outerHTML" class="inline">
+            <input type="hidden" name="serial" value="{{ serial }}">
+            <select name="current_round" 
+                    onchange="this.form.dispatchEvent(new Event('submit', { bubbles: true }))"
+                    class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2 py-1 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer">
+                <option value="">-- Select Round --</option>
+                {% for rn in round_names %}
+                <option value="{{ rn }}" {% if latest_round and latest_round.name == rn %}selected{% endif %}>{{ rn }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </td>
+
+    <!-- 8. Notes -->
+    <td class="px-4 py-3 text-xs">
+        <form hx-post="/table/role/{{ role.id }}/update" hx-target="#table-row-{{ role.id }}" hx-swap="outerHTML" class="inline">
+            <input type="hidden" name="serial" value="{{ serial }}">
+            <input type="text" name="notes" value="{{ role.job_description or '' }}" 
+                   placeholder="Add notes..."
+                   onchange="this.form.dispatchEvent(new Event('submit', { bubbles: true }))"
+                   class="bg-transparent border border-transparent hover:border-slate-700 focus:border-indigo-500 rounded px-2 py-1 text-xs text-slate-300 placeholder-slate-600 focus:bg-slate-900 focus:outline-none w-56 truncate">
+        </form>
+    </td>
+
+    <!-- 9. Actions -->
+    <td class="px-4 py-3 text-xs text-right whitespace-nowrap">
+        <button hx-delete="/tracker/role/{{ role.id }}/delete"
+                hx-target="#content-container"
+                hx-confirm="Are you sure you want to delete this job application?"
+                class="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/60 text-slate-400 hover:text-rose-400 border border-slate-800 transition-all text-xs"
+                title="Delete Record">
+            <i class="fas fa-trash"></i>
+        </button>
+    </td>
+</tr>

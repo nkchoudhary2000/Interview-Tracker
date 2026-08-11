@@ -1,12 +1,42 @@
 import re
 
 TECH_KEYWORDS = {
-    'Python': ['python', 'django', 'flask', 'fastapi', 'pandas', 'numpy', 'pytest'],
-    'JavaScript / TypeScript': ['javascript', 'typescript', 'react', 'next.js', 'vue', 'node.js', 'htmx', 'express'],
-    'Databases & SQL': ['postgresql', 'postgres', 'mysql', 'sqlite', 'redis', 'mongodb', 'orm', 'sqlalchemy', 'sql'],
-    'System Design & Cloud': ['aws', 'gcp', 'azure', 'docker', 'kubernetes', 'microservices', 'kafka', 'system design', 'rest api', 'graphql', 'ci/cd'],
-    'Computer Science Core': ['data structures', 'algorithms', 'object oriented', 'oop', 'concurrency', 'multithreading', 'distributed systems']
+    'Languages & Frameworks': ['python', 'django', 'flask', 'fastapi', 'pandas', 'numpy', 'pytest', 'javascript', 'typescript', 'react', 'next.js', 'vue', 'node.js', 'htmx', 'express', 'java', 'spring', 'c++', 'golang', 'go', 'rust', 'ruby', 'rails', 'kotlin', 'swift'],
+    'Databases & Storage': ['postgresql', 'postgres', 'mysql', 'sqlite', 'redis', 'mongodb', 'orm', 'sqlalchemy', 'sql'],
+    'Cloud & Infrastructure': ['aws', 'gcp', 'azure', 'docker', 'kubernetes', 'microservices', 'kafka', 'system design', 'rest api', 'graphql', 'ci/cd', 'git'],
+    'Mobile & AI/ML': ['android', 'ios', 'pytorch', 'tensorflow', 'ai', 'ml']
 }
+
+KEYWORD_DISPLAY_MAP = {
+    'python': 'Python', 'django': 'Django', 'flask': 'Flask', 'fastapi': 'FastAPI', 'pandas': 'Pandas', 'numpy': 'NumPy', 'pytest': 'PyTest',
+    'javascript': 'JavaScript', 'typescript': 'TypeScript', 'react': 'React', 'next.js': 'Next.js', 'vue': 'Vue.js', 'node.js': 'Node.js',
+    'htmx': 'HTMX', 'express': 'Express', 'html': 'HTML5', 'css': 'CSS3', 'tailwind': 'Tailwind CSS', 'bootstrap': 'Bootstrap',
+    'postgresql': 'PostgreSQL', 'postgres': 'PostgreSQL', 'mysql': 'MySQL', 'sqlite': 'SQLite', 'redis': 'Redis', 'mongodb': 'MongoDB',
+    'sqlalchemy': 'SQLAlchemy', 'sql': 'SQL', 'orm': 'ORM',
+    'aws': 'AWS', 'gcp': 'GCP', 'azure': 'Azure', 'docker': 'Docker', 'kubernetes': 'Kubernetes', 'microservices': 'Microservices',
+    'kafka': 'Kafka', 'system design': 'System Design', 'rest api': 'REST API', 'graphql': 'GraphQL', 'ci/cd': 'CI/CD', 'git': 'Git',
+    'java': 'Java', 'spring': 'Spring Boot', 'c++': 'C++', 'golang': 'Go', 'go': 'Go', 'rust': 'Rust', 'ruby': 'Ruby', 'rails': 'Rails',
+    'kotlin': 'Kotlin', 'swift': 'Swift', 'android': 'Android', 'ios': 'iOS', 'pytorch': 'PyTorch', 'tensorflow': 'TensorFlow', 'ai': 'AI / ML', 'ml': 'Machine Learning'
+}
+
+def extract_skill_tags(jd_text: str = "", role_title: str = "", category: str = ""):
+    """
+    Scans JD text, role title, and category to extract clean tech skill badges.
+    """
+    text_lower = f"{jd_text or ''} {role_title or ''} {category or ''}".lower()
+    if not text_lower.strip():
+        return []
+
+    found_skills = []
+    for _, kw_list in TECH_KEYWORDS.items():
+        for kw in kw_list:
+            if re.search(r'\b' + re.escape(kw) + r'\b', text_lower):
+                display_name = KEYWORD_DISPLAY_MAP.get(kw, kw.capitalize())
+                if display_name not in found_skills:
+                    found_skills.append(display_name)
+
+    return found_skills
+
 
 def parse_job_description(jd_text: str, role_title: str = "Software Engineer"):
     """
