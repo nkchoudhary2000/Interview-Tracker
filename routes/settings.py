@@ -10,7 +10,12 @@ DEFAULT_OPTIONS = {
     'work_type': ['Remote', 'Hybrid', 'Onsite']
 }
 
+_dropdowns_ensured = False
+
 def ensure_default_dropdown_options():
+    global _dropdowns_ensured
+    if _dropdowns_ensured:
+        return
     updated = False
     for cat_type, defaults in DEFAULT_OPTIONS.items():
         count = DropdownOption.query.filter_by(category_type=cat_type).count()
@@ -20,6 +25,7 @@ def ensure_default_dropdown_options():
             updated = True
     if updated:
         db.session.commit()
+    _dropdowns_ensured = True
 
 def get_settings_partial():
     ensure_default_dropdown_options()

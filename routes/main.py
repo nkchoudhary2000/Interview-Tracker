@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request
 from sqlalchemy import func
+from sqlalchemy.orm import joinedload
 from datetime import date, datetime, timedelta
 from models import db, Company, JobRole, Round, Interviewer, QuestionAnswer, ResumeVersion, CompensationModel
 
@@ -55,7 +56,7 @@ def get_tracker_partial():
     status_filter = request.args.get('status', 'All')
     search_query = request.args.get('search', '').strip()
 
-    query = JobRole.query.outerjoin(Company)
+    query = JobRole.query.options(joinedload(JobRole.company), joinedload(JobRole.rounds)).outerjoin(Company)
 
     if status_filter and status_filter != 'All':
         query = query.filter(JobRole.status == status_filter)
@@ -73,10 +74,11 @@ def get_tracker_partial():
     from routes.table import get_dropdown_choices
     statuses = get_dropdown_choices('status', ['Wishlist', 'Applied', 'Interviewing', 'Offered', 'Accepted', 'Rejected'])
 
-    # Status breakdown counts
-    counts = {'All': JobRole.query.count()}
+    # Status breakdown counts - single GROUP BY query
+    status_counts_raw = dict(db.session.query(JobRole.status, func.count(JobRole.id)).group_by(JobRole.status).all())
+    counts = {'All': sum(status_counts_raw.values())}
     for st in statuses:
-        counts[st] = JobRole.query.filter_by(status=st).count()
+        counts[st] = status_counts_raw.get(st, 0)
 
     return render_template(
         'partials/tracker.html', 
@@ -93,15 +95,16 @@ def get_tracker_partial():
 
 
 def get_dashboard_partial():
-    # 1. Pipeline Funnel
-    total_apps = JobRole.query.count()
+    # 1. Pipeline Funnel - single GROUP BY query
+    status_counts_raw = dict(db.session.query(JobRole.status, func.count(JobRole.id)).group_by(JobRole.status).all())
+    total_apps = sum(status_counts_raw.values())
     funnel = {
-        'Wishlist': JobRole.query.filter_by(status='Wishlist').count(),
-        'Applied': JobRole.query.filter_by(status='Applied').count(),
-        'Interviewing': JobRole.query.filter_by(status='Interviewing').count(),
-        'Offered': JobRole.query.filter_by(status='Offered').count(),
-        'Accepted': JobRole.query.filter_by(status='Accepted').count(),
-        'Rejected': JobRole.query.filter_by(status='Rejected').count(),
+        'Wishlist': status_counts_raw.get('Wishlist', 0),
+        'Applied': status_counts_raw.get('Applied', 0),
+        'Interviewing': status_counts_raw.get('Interviewing', 0),
+        'Offered': status_counts_raw.get('Offered', 0),
+        'Accepted': status_counts_raw.get('Accepted', 0),
+        'Rejected': status_counts_raw.get('Rejected', 0),
     }
 
     active_interviews = funnel['Interviewing']
@@ -128,7 +131,7 @@ def get_dashboard_partial():
         })
 
     # Recent activity timeline
-    recent_roles = JobRole.query.order_by(JobRole.created_at.desc()).limit(5).all()
+    recent_roles = JobRole.query.options(joinedload(JobRole.company)).order_by(JobRole.created_at.desc()).limit(5).all()
 
     return render_template(
         'partials/dashboard.html',

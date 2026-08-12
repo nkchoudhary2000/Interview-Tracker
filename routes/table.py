@@ -1,5 +1,6 @@
 from flask import Blueprint, request, render_template
 from datetime import date
+from sqlalchemy.orm import joinedload
 from models import db, Company, JobRole, Round, DropdownOption
 
 table_bp = Blueprint('table', __name__, url_prefix='/table')
@@ -18,7 +19,7 @@ def get_table_partial():
     status_filter = request.args.get('status', 'All').strip()
     category_filter = request.args.get('category', 'All').strip()
 
-    query = JobRole.query.outerjoin(Company)
+    query = JobRole.query.options(joinedload(JobRole.company), joinedload(JobRole.rounds)).outerjoin(Company)
 
     if status_filter and status_filter != 'All':
         query = query.filter(JobRole.status == status_filter)
