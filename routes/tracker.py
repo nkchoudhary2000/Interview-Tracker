@@ -229,6 +229,9 @@ def update_round_status(round_id):
         round_obj.status = status
         db.session.commit()
     
+    if request.headers.get('HX-Target') == 'content-container' or request.form.get('refresh_tracker'):
+        return get_tracker_partial()
+
     return render_template('partials/tracker_role_card.html', role=round_obj.job_role, expanded=True, expanded_round_id=round_id)
 
 @tracker_bp.route('/round/<int:round_id>/delete', methods=['POST', 'DELETE'])

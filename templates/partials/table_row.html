@@ -34,6 +34,9 @@
                 {% for cat in categories %}
                 <option value="{{ cat }}" {% if (role.category or 'Full Stack') == cat %}selected{% endif %}>{{ cat }}</option>
                 {% endfor %}
+                {% if role.category and role.category not in categories %}
+                <option value="{{ role.category }}" selected>{{ role.category }}</option>
+                {% endif %}
             </select>
         </form>
     </td>
@@ -61,10 +64,14 @@
                            {% elif role.status == 'Interviewing' %} bg-purple-950 text-purple-300 border-purple-800
                            {% elif role.status == 'Offered' %} bg-emerald-950 text-emerald-300 border-emerald-800
                            {% elif role.status == 'Accepted' %} bg-indigo-950 text-indigo-300 border-indigo-800
-                           {% else %} bg-rose-950 text-rose-300 border-rose-800 {% endif %}">
+                           {% elif role.status == 'Rejected' %} bg-rose-950 text-rose-300 border-rose-800
+                           {% else %} bg-slate-900 text-slate-300 border-slate-700 {% endif %}">
                 {% for st in statuses %}
                 <option value="{{ st }}" {% if role.status == st %}selected{% endif %}>{{ st }}</option>
                 {% endfor %}
+                {% if role.status and role.status not in statuses %}
+                <option value="{{ role.status }}" selected>{{ role.status }}</option>
+                {% endif %}
             </select>
         </form>
     </td>
@@ -81,6 +88,9 @@
                 {% for rn in round_names %}
                 <option value="{{ rn }}" {% if latest_round and latest_round.name == rn %}selected{% endif %}>{{ rn }}</option>
                 {% endfor %}
+                {% if latest_round and latest_round.name and latest_round.name not in round_names %}
+                <option value="{{ latest_round.name }}" selected>{{ latest_round.name }}</option>
+                {% endif %}
             </select>
         </form>
     </td>

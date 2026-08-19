@@ -1,11 +1,46 @@
 {% if success %}
-<div class="p-4 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center space-x-2 animate-fade-in">
-    <i class="fas fa-circle-check text-emerald-400 text-base"></i>
-    <span>{{ message }}</span>
+<div class="p-4 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center space-x-2 animate-fade-in shadow-lg">
+    <i class="fas fa-circle-check text-emerald-400 text-base shrink-0"></i>
+    <span class="font-medium">{{ message }}</span>
 </div>
 {% else %}
-<div class="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2 animate-fade-in">
-    <i class="fas fa-triangle-exclamation text-rose-400 text-base"></i>
-    <span>{{ message }}</span>
+<div class="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2 animate-fade-in shadow-lg">
+    <i class="fas fa-triangle-exclamation text-rose-400 text-base shrink-0"></i>
+    <span class="font-medium">{{ message }}</span>
+</div>
+{% endif %}
+
+{% if stats %}
+<!-- Out-of-band swap for live record counts -->
+<div id="db-stats-container" hx-swap-oob="outerHTML">
+    <div id="db-stats-container" class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Database Record Totals</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Companies</span>
+                <span class="font-bold text-white text-lg mt-0.5 block">{{ stats.companies }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Job Roles</span>
+                <span class="font-bold text-indigo-400 text-lg mt-0.5 block">{{ stats.roles }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Rounds</span>
+                <span class="font-bold text-purple-400 text-lg mt-0.5 block">{{ stats.rounds }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Interviewers</span>
+                <span class="font-bold text-emerald-400 text-lg mt-0.5 block">{{ stats.interviewers }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Q&A Feedback</span>
+                <span class="font-bold text-amber-400 text-lg mt-0.5 block">{{ stats.qas }}</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 block text-[11px]">Resumes</span>
+                <span class="font-bold text-blue-400 text-lg mt-0.5 block">{{ stats.resumes }}</span>
+            </div>
+        </div>
+    </div>
 </div>
 {% endif %}

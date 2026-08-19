@@ -69,3 +69,68 @@ def test_settings_dropdown_management(client, app):
     with app.app_context():
         opt = db.session.get(DropdownOption, opt_id)
         assert opt is None
+
+def test_dropdown_synchronization_across_all_views(client, app):
+    headers = {'HX-Request': 'true'}
+
+    # 1. Add custom options across categories in Settings
+    client.post('/settings/dropdown/add', data={'category_type': 'status', 'value': 'Scheduled'}, headers=headers)
+    client.post('/settings/dropdown/add', data={'category_type': 'job_category', 'value': 'Security Engineering'}, headers=headers)
+    client.post('/settings/dropdown/add', data={'category_type': 'work_type', 'value': 'Contract / Remote'}, headers=headers)
+    client.post('/settings/dropdown/add', data={'category_type': 'round_name', 'value': 'Executive Debrief'}, headers=headers)
+
+    # 2. Check base page (Header Quick Add Modal)
+    res_base = client.get('/')
+    assert res_base.status_code == 200
+    assert b"Scheduled" in res_base.data
+    assert b"Security Engineering" in res_base.data
+    assert b"Contract / Remote" in res_base.data
+
+    # 3. Check Tracker tab (Add Modal & Status filter)
+    res_tracker = client.get('/tracker', headers=headers)
+    assert res_tracker.status_code == 200
+    assert b"Scheduled" in res_tracker.data
+    assert b"Security Engineering" in res_tracker.data
+    assert b"Contract / Remote" in res_tracker.data
+
+    # 4. Check Table tab (Filters)
+    res_table = client.get('/table', headers=headers)
+    assert res_table.status_code == 200
+    assert b"Scheduled" in res_table.data
+    assert b"Security Engineering" in res_table.data
+
+    # 5. Create application using the new custom options
+    add_role_res = client.post('/tracker/role/add', data={
+        'company_name': 'CyberSec Labs',
+        'title': 'Lead Security Architect',
+        'category': 'Security Engineering',
+        'work_location_type': 'Contract / Remote',
+        'status': 'Scheduled',
+        'location': 'Remote - Worldwide',
+        'salary_min': '180000',
+        'salary_max': '220000',
+        'hr_details': 'Alex (alex@cybersec.io)'
+    }, headers=headers)
+    assert add_role_res.status_code == 200
+
+    with app.app_context():
+        role = JobRole.query.filter_by(title='Lead Security Architect').first()
+        assert role is not None
+        assert role.status == 'Scheduled'
+        assert role.category == 'Security Engineering'
+        assert role.work_location_type == 'Contract / Remote'
+        role_id = role.id
+
+    # 6. Add round with custom round name
+    round_res = client.post(f'/tracker/role/{role_id}/round/add', data={
+        'name': 'Executive Debrief',
+        'status': 'Scheduled'
+    }, headers=headers)
+    assert round_res.status_code == 200
+    assert b"Executive Debrief" in round_res.data
+
+    # 7. Check Dashboard Pipeline Funnel reflects the custom status
+    res_dashboard = client.get('/dashboard', headers=headers)
+    assert res_dashboard.status_code == 200
+    assert b"Scheduled" in res_dashboard.data
+

@@ -35,7 +35,12 @@ def create_app(config_name=None):
     # Global context processor
     @app.context_processor
     def inject_globals():
-        return {'today': date.today()}
+        from routes.settings import get_dropdown_choices
+        return {
+            'today': date.today(),
+            'dropdown_options': get_dropdown_choices(),
+            'get_dropdown_choices': get_dropdown_choices
+        }
 
     # Custom Jinja filters
     @app.template_filter('currency')
@@ -57,6 +62,23 @@ def create_app(config_name=None):
         if hasattr(val, 'strftime'):
             return val.strftime('%b %d, %Y')
         return str(val)
+
+    @app.template_filter('format_datetime')
+    def format_datetime_filter(val):
+        if not val:
+            return ""
+        if isinstance(val, str):
+            try:
+                val = datetime.fromisoformat(val)
+            except Exception:
+                try:
+                    val = datetime.strptime(val, '%Y-%m-%dT%H:%M')
+                except Exception:
+                    return val
+        if hasattr(val, 'strftime'):
+            return val.strftime('%a, %b %d, %Y • %I:%M %p')
+        return str(val)
+
 
     @app.template_filter('render_markdown')
     def render_markdown_filter(text):

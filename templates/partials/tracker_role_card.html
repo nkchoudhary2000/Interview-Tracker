@@ -63,13 +63,14 @@
                                {% elif role.status == 'Interviewing' %} bg-purple-950 text-purple-300 border-purple-800
                                {% elif role.status == 'Offered' %} bg-emerald-950 text-emerald-300 border-emerald-800
                                {% elif role.status == 'Accepted' %} bg-indigo-950 text-indigo-300 border-indigo-800
-                               {% else %} bg-rose-950 text-rose-300 border-rose-800 {% endif %}">
-                    <option value="Wishlist" {% if role.status == 'Wishlist' %}selected{% endif %}>Wishlist</option>
-                    <option value="Applied" {% if role.status == 'Applied' %}selected{% endif %}>Applied</option>
-                    <option value="Interviewing" {% if role.status == 'Interviewing' %}selected{% endif %}>Interviewing</option>
-                    <option value="Offered" {% if role.status == 'Offered' %}selected{% endif %}>Offered</option>
-                    <option value="Accepted" {% if role.status == 'Accepted' %}selected{% endif %}>Accepted</option>
-                    <option value="Rejected" {% if role.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                               {% elif role.status == 'Rejected' %} bg-rose-950 text-rose-300 border-rose-800
+                               {% else %} bg-slate-900 text-slate-300 border-slate-700 {% endif %}">
+                    {% for st in dropdown_options.status %}
+                    <option value="{{ st }}" {% if role.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                    {% if role.status and role.status not in dropdown_options.status %}
+                    <option value="{{ role.status }}" selected>{{ role.status }}</option>
+                    {% endif %}
                 </select>
             </form>
 
@@ -194,7 +195,12 @@
                               {% if round.status == 'Passed' %} bg-emerald-950 text-emerald-300 border-emerald-800
                               {% elif round.status == 'Scheduled' %} bg-blue-950 text-blue-300 border-blue-800
                               {% elif round.status == 'Completed' %} bg-indigo-950 text-indigo-300 border-indigo-800
-                              {% else %} bg-rose-950 text-rose-300 border-rose-800 {% endif %}">
+                              {% elif round.status == 'Not Assigned' %} bg-amber-950 text-amber-300 border-amber-800
+                              {% elif round.status == 'Failed' %} bg-rose-950 text-rose-300 border-rose-800
+                              {% else %} bg-slate-900 text-slate-300 border-slate-700 {% endif %}">
+                            {% if round.status == 'Not Assigned' %}
+                            <i class="fas fa-exclamation-triangle text-amber-400 mr-0.5"></i>
+                            {% endif %}
                             {{ round.status }}
                         </span>
                     </div>
@@ -530,7 +536,14 @@
                           class="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
                         <div>
                             <label class="block text-xs font-medium text-slate-300 mb-1">Round Name *</label>
-                            <input type="text" name="name" value="{{ round.name }}" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                            <select name="name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                                {% for rn in dropdown_options.round_name %}
+                                <option value="{{ rn }}" {% if round.name == rn %}selected{% endif %}>{{ rn }}</option>
+                                {% endfor %}
+                                {% if round.name and round.name not in dropdown_options.round_name %}
+                                <option value="{{ round.name }}" selected>{{ round.name }}</option>
+                                {% endif %}
+                            </select>
                         </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div>
@@ -544,6 +557,7 @@
                                     <option value="Completed" {% if round.status == 'Completed' %}selected{% endif %}>Completed</option>
                                     <option value="Passed" {% if round.status == 'Passed' %}selected{% endif %}>Passed</option>
                                     <option value="Failed" {% if round.status == 'Failed' %}selected{% endif %}>Failed</option>
+                                    <option value="Not Assigned" {% if round.status == 'Not Assigned' %}selected{% endif %}>Not Assigned</option>
                                 </select>
                             </div>
                         </div>
@@ -583,12 +597,9 @@
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Round Name *</label>
                         <select name="name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
-                            <option value="Recruiter Screen">Recruiter Screen</option>
-                            <option value="Technical Interview">Technical Interview</option>
-                            <option value="System Design">System Design</option>
-                            <option value="Behavioral Round">Behavioral Round</option>
-                            <option value="Hiring Manager">Hiring Manager</option>
-                            <option value="HR & Executive">HR & Executive</option>
+                            {% for rn in dropdown_options.round_name %}
+                            <option value="{{ rn }}">{{ rn }}</option>
+                            {% endfor %}
                         </select>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
@@ -599,10 +610,11 @@
                         <div>
                             <label class="block text-xs font-medium text-slate-300 mb-1">Round Status</label>
                             <select name="status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
-                                <option value="Scheduled">Scheduled</option>
+                                <option value="Scheduled" selected>Scheduled</option>
                                 <option value="Completed">Completed</option>
                                 <option value="Passed">Passed</option>
                                 <option value="Failed">Failed</option>
+                                <option value="Not Assigned">Not Assigned</option>
                             </select>
                         </div>
                     </div>
@@ -646,25 +658,35 @@
                 <div class="grid grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Category</label>
-                        <input type="text" name="category" value="{{ role.category or 'Full Stack' }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <select name="category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-purple-300 focus:outline-none focus:border-indigo-500">
+                            {% for cat in dropdown_options.job_category %}
+                            <option value="{{ cat }}" {% if (role.category or 'Full Stack') == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                            {% if role.category and role.category not in dropdown_options.job_category %}
+                            <option value="{{ role.category }}" selected>{{ role.category }}</option>
+                            {% endif %}
+                        </select>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Work Type</label>
                         <select name="work_location_type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
-                            <option value="Remote" {% if role.work_location_type == 'Remote' %}selected{% endif %}>Remote</option>
-                            <option value="Hybrid" {% if role.work_location_type == 'Hybrid' %}selected{% endif %}>Hybrid</option>
-                            <option value="Onsite" {% if role.work_location_type == 'Onsite' %}selected{% endif %}>Onsite</option>
+                            {% for wt in dropdown_options.work_type %}
+                            <option value="{{ wt }}" {% if role.work_location_type == wt %}selected{% endif %}>{{ wt }}</option>
+                            {% endfor %}
+                            {% if role.work_location_type and role.work_location_type not in dropdown_options.work_type %}
+                            <option value="{{ role.work_location_type }}" selected>{{ role.work_location_type }}</option>
+                            {% endif %}
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Status</label>
                         <select name="status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
-                            <option value="Wishlist" {% if role.status == 'Wishlist' %}selected{% endif %}>Wishlist</option>
-                            <option value="Applied" {% if role.status == 'Applied' %}selected{% endif %}>Applied</option>
-                            <option value="Interviewing" {% if role.status == 'Interviewing' %}selected{% endif %}>Interviewing</option>
-                            <option value="Offered" {% if role.status == 'Offered' %}selected{% endif %}>Offered</option>
-                            <option value="Accepted" {% if role.status == 'Accepted' %}selected{% endif %}>Accepted</option>
-                            <option value="Rejected" {% if role.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                            {% for st in dropdown_options.status %}
+                            <option value="{{ st }}" {% if role.status == st %}selected{% endif %}>{{ st }}</option>
+                            {% endfor %}
+                            {% if role.status and role.status not in dropdown_options.status %}
+                            <option value="{{ role.status }}" selected>{{ role.status }}</option>
+                            {% endif %}
                         </select>
                     </div>
                 </div>

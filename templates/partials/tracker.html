@@ -1,5 +1,159 @@
 <div class="space-y-6 animate-fade-in">
     
+    <!-- TOP PANEL: SCHEDULED INTERVIEW REMINDERS -->
+    <div class="glass-panel p-5 rounded-2xl border border-indigo-900/40 bg-gradient-to-r from-slate-900/90 via-indigo-950/20 to-slate-900/90 shadow-xl space-y-4">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-950/80 text-indigo-400 border border-indigo-700/60 flex items-center justify-center text-base shadow-inner">
+                    <i class="fas fa-calendar-check animate-pulse"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-white flex items-center space-x-2">
+                        <span>Scheduled Interview Reminders</span>
+                    </h2>
+                    <p class="text-xs text-slate-400">Upcoming interview rounds & schedule tracking</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-indigo-950 text-indigo-300 border border-indigo-800 font-semibold">
+                    {{ upcoming_interviews|length if upcoming_interviews else 0 }} Scheduled
+                </span>
+                {% if unassigned_rounds %}
+                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 border border-amber-800 font-semibold flex items-center space-x-1">
+                    <i class="fas fa-exclamation-triangle text-amber-400 text-[10px]"></i>
+                    <span>{{ unassigned_rounds|length }} Needs Outcome</span>
+                </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 1. Upcoming Scheduled Interviews List -->
+        {% if upcoming_interviews %}
+        <div class="space-y-2.5">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Upcoming Interviews</p>
+            <div class="space-y-2">
+                {% for r in upcoming_interviews %}
+                <div class="bg-slate-900/90 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700 p-3.5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all duration-200">
+                    
+                    <!-- Company & Role Info -->
+                    <div class="flex items-center space-x-3 min-w-0">
+                        <span class="w-9 h-9 rounded-xl bg-indigo-950 text-indigo-300 border border-indigo-700/60 flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                            {{ r.job_role.company.name[:2] if (r.job_role and r.job_role.company) else 'JO' }}
+                        </span>
+                        <div class="min-w-0">
+                            <div class="flex items-center space-x-2 flex-wrap">
+                                <span class="text-sm font-bold text-white truncate">{{ r.job_role.company.name if (r.job_role and r.job_role.company) else 'Company' }}</span>
+                                <span class="text-slate-500">•</span>
+                                <span class="text-xs text-slate-300 font-medium truncate">{{ r.job_role.title if r.job_role else 'Role' }}</span>
+                            </div>
+                            {% if r.interviewers %}
+                            <p class="text-[11px] text-slate-400 mt-0.5 truncate">
+                                <i class="fas fa-user-tie text-indigo-400 mr-1"></i>
+                                {% for inv in r.interviewers %}
+                                {{ inv.name }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Round Name, Scheduled Date & Action -->
+                    <div class="flex items-center space-x-2.5 shrink-0 flex-wrap gap-y-2">
+                        <!-- Round Name -->
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-950/80 text-purple-300 border border-purple-800 flex items-center space-x-1">
+                            <i class="fas fa-layer-group text-purple-400 text-[10px]"></i>
+                            <span>{{ r.name }} (Round {{ r.round_number }})</span>
+                        </span>
+
+                        <!-- Scheduled Date & Time -->
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-mono bg-blue-950/80 text-blue-300 border border-blue-800 flex items-center space-x-1.5 shadow-sm">
+                            <i class="far fa-clock text-blue-400"></i>
+                            <span>{{ r.scheduled_at | format_datetime }}</span>
+                        </span>
+
+                        <!-- Quick View / Jump to Role Button -->
+                        <a href="#role-card-{{ r.job_role_id }}"
+                           onclick="toggleAccordion('role-details-{{ r.job_role_id }}')"
+                           class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium border border-slate-700 transition-all flex items-center space-x-1">
+                            <i class="fas fa-eye text-indigo-400 text-[10px]"></i>
+                            <span>View</span>
+                        </a>
+                    </div>
+
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="py-3 px-4 rounded-xl bg-slate-900/60 border border-slate-800 text-center text-xs text-slate-400 flex items-center justify-center space-x-2">
+            <i class="fas fa-info-circle text-indigo-400"></i>
+            <span>No upcoming interviews scheduled currently. Newly scheduled rounds will appear here automatically.</span>
+        </div>
+        {% endif %}
+
+        <!-- 2. Passed Scheduled Interviews (Not Assigned - Action Needed) -->
+        {% if unassigned_rounds %}
+        <div class="space-y-2.5 pt-2 border-t border-slate-800/80">
+            <div class="flex items-center justify-between">
+                <p class="text-[11px] font-semibold text-amber-400 uppercase tracking-wider flex items-center space-x-1.5">
+                    <i class="fas fa-clock-rotate-left"></i>
+                    <span>Passed Scheduled Interviews (Action Required: Assign Status)</span>
+                </p>
+                <span class="text-[10px] text-slate-400">Scheduled date passed & status set to Not Assigned</span>
+            </div>
+
+            <div class="space-y-2">
+                {% for r in unassigned_rounds %}
+                <div class="bg-amber-950/20 border border-amber-800/40 p-3 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-amber-950 text-amber-300 border border-amber-800 flex items-center justify-center font-bold text-xs">
+                            {{ r.job_role.company.name[:2] if (r.job_role and r.job_role.company) else 'JO' }}
+                        </span>
+                        <div>
+                            <p class="text-xs font-bold text-white">
+                                {{ r.job_role.company.name if (r.job_role and r.job_role.company) else 'Company' }} • <span class="text-slate-300">{{ r.name }} (Round {{ r.round_number }})</span>
+                            </p>
+                            <p class="text-[11px] text-amber-300/80 font-mono mt-0.5">
+                                Scheduled was: {{ r.scheduled_at | format_datetime if r.scheduled_at else 'Date past' }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 1-Click Status Assignment Buttons -->
+                    <div class="flex items-center space-x-2 shrink-0">
+                        <span class="text-[11px] text-slate-400 mr-1">Assign Outcome:</span>
+                        <form hx-post="/tracker/round/{{ r.id }}/status" hx-target="#content-container" class="inline">
+                            <input type="hidden" name="status" value="Passed">
+                            <input type="hidden" name="refresh_tracker" value="true">
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 text-xs font-semibold transition-all">
+                                ✓ Passed
+                            </button>
+                        </form>
+                        <form hx-post="/tracker/round/{{ r.id }}/status" hx-target="#content-container" class="inline">
+                            <input type="hidden" name="status" value="Completed">
+                            <input type="hidden" name="refresh_tracker" value="true">
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-800 text-xs font-semibold transition-all">
+                                Completed
+                            </button>
+                        </form>
+                        <form hx-post="/tracker/round/{{ r.id }}/status" hx-target="#content-container" class="inline">
+                            <input type="hidden" name="status" value="Failed">
+                            <input type="hidden" name="refresh_tracker" value="true">
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 text-xs font-semibold transition-all">
+                                ✗ Failed
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+    
     <!-- Top Action Bar & Filters -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-5 rounded-2xl">
         
@@ -170,25 +324,37 @@
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Work Type</label>
                     <select name="work_location_type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
-                        <option value="Remote">Remote</option>
-                        <option value="Hybrid">Hybrid</option>
-                        <option value="Onsite">Onsite</option>
+                        {% for wt in dropdown_options.work_type %}
+                        <option value="{{ wt }}" {% if wt == 'Remote' %}selected{% endif %}>{{ wt }}</option>
+                        {% endfor %}
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Pipeline Status</label>
                     <select name="status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
-                        <option value="Wishlist">Wishlist</option>
-                        <option value="Applied" selected>Applied</option>
-                        <option value="Interviewing">Interviewing</option>
-                        <option value="Offered">Offered</option>
-                        <option value="Rejected">Rejected</option>
-                        <option value="Accepted">Accepted</option>
+                        {% for st in dropdown_options.status %}
+                        <option value="{{ st }}" {% if st == 'Applied' %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Applied Date</label>
                     <input type="date" name="applied_date" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Job Category</label>
+                    <select name="category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-purple-300 focus:outline-none focus:border-indigo-500">
+                        {% for cat in dropdown_options.job_category %}
+                        <option value="{{ cat }}" {% if cat == 'Full Stack' %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">HR / Recruiter Contact</label>
+                    <input type="text" name="hr_details" placeholder="e.g. Sarah (hr@company.com)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
                 </div>
             </div>
 

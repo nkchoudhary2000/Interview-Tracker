@@ -5,13 +5,8 @@ from models import db, Company, JobRole, Round, DropdownOption
 
 table_bp = Blueprint('table', __name__, url_prefix='/table')
 
-def get_dropdown_choices(category_type, defaults):
-    from routes.settings import ensure_default_dropdown_options
-    ensure_default_dropdown_options()
-    opts = DropdownOption.query.filter_by(category_type=category_type).order_by(DropdownOption.id.asc()).all()
-    if opts:
-        return [o.value for o in opts]
-    return defaults
+from routes.settings import get_dropdown_choices
+
 
 
 def get_table_partial():

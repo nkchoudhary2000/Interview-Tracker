@@ -52,7 +52,39 @@ def data_tab():
 
 
 
+def sync_scheduled_round_statuses():
+    now = datetime.utcnow()
+    passed_rounds = Round.query.filter(
+        Round.status == 'Scheduled',
+        Round.scheduled_at.isnot(None),
+        Round.scheduled_at < now
+    ).all()
+    if passed_rounds:
+        for r in passed_rounds:
+            r.status = 'Not Assigned'
+        db.session.commit()
+
 def get_tracker_partial():
+    sync_scheduled_round_statuses()
+    now = datetime.utcnow()
+
+    # Query upcoming scheduled rounds for reminder panel
+    upcoming_interviews = Round.query.options(
+        joinedload(Round.job_role).joinedload(JobRole.company),
+        joinedload(Round.interviewers)
+    ).filter(
+        Round.status == 'Scheduled',
+        Round.scheduled_at.isnot(None),
+        Round.scheduled_at >= now
+    ).order_by(Round.scheduled_at.asc()).all()
+
+    # Query passed unassigned rounds requiring action
+    unassigned_rounds = Round.query.options(
+        joinedload(Round.job_role).joinedload(JobRole.company)
+    ).filter(
+        Round.status == 'Not Assigned'
+    ).order_by(Round.scheduled_at.desc()).all()
+
     status_filter = request.args.get('status', 'All')
     search_query = request.args.get('search', '').strip()
 
@@ -71,7 +103,7 @@ def get_tracker_partial():
     roles = query.order_by(JobRole.created_at.desc()).all()
     companies = Company.query.order_by(Company.name.asc()).all()
 
-    from routes.table import get_dropdown_choices
+    from routes.settings import get_dropdown_choices
     statuses = get_dropdown_choices('status', ['Wishlist', 'Applied', 'Interviewing', 'Offered', 'Accepted', 'Rejected'])
 
     # Status breakdown counts - single GROUP BY query
@@ -88,28 +120,34 @@ def get_tracker_partial():
         statuses=statuses,
         current_status=status_filter,
         search_query=search_query,
-        today=date.today()
+        upcoming_interviews=upcoming_interviews,
+        unassigned_rounds=unassigned_rounds,
+        today=date.today(),
+        now=datetime.utcnow()
     )
 
 
 
 
 def get_dashboard_partial():
+    from routes.settings import get_dropdown_choices
+    all_statuses = get_dropdown_choices('status')
+
     # 1. Pipeline Funnel - single GROUP BY query
     status_counts_raw = dict(db.session.query(JobRole.status, func.count(JobRole.id)).group_by(JobRole.status).all())
     total_apps = sum(status_counts_raw.values())
-    funnel = {
-        'Wishlist': status_counts_raw.get('Wishlist', 0),
-        'Applied': status_counts_raw.get('Applied', 0),
-        'Interviewing': status_counts_raw.get('Interviewing', 0),
-        'Offered': status_counts_raw.get('Offered', 0),
-        'Accepted': status_counts_raw.get('Accepted', 0),
-        'Rejected': status_counts_raw.get('Rejected', 0),
-    }
+    
+    funnel = {}
+    for st in all_statuses:
+        funnel[st] = status_counts_raw.get(st, 0)
+    for st, cnt in status_counts_raw.items():
+        if st and st not in funnel:
+            funnel[st] = cnt
 
-    active_interviews = funnel['Interviewing']
-    offers = funnel['Offered'] + funnel['Accepted']
-    response_rate = round(((total_apps - funnel['Wishlist'] - funnel['Applied']) / total_apps * 100), 1) if total_apps > 0 else 0.0
+    active_interviews = funnel.get('Interviewing', 0)
+    offers = funnel.get('Offered', 0) + funnel.get('Accepted', 0)
+    non_response = funnel.get('Wishlist', 0) + funnel.get('Applied', 0)
+    response_rate = round(((total_apps - non_response) / total_apps * 100), 1) if total_apps > 0 else 0.0
 
     # 2. Velocity Metrics
     thirty_days_ago = datetime.utcnow() - timedelta(days=30)
